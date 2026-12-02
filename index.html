@@ -1164,8 +1164,11 @@ function scopedRows(s){
  return (s?.rows||[]).filter(r=>!r.departmentId||r.departmentId===department||r.departmentId==='shared'||r.departmentId==='college:'+college);
 }
 const swHardcodedMajors=new Set(['704818','704413','704612','704826','704814','725843','704711','704822','704512']);
+const dynamicOfferingIds=new Set();
 function activateTermMetadata(){
- const dept=state.profile?.departmentId||'software';
+ const dept=state.profile?.departmentId||'software',semHalf=Number((state.semester||'2026-1').split('-')[1])||1;
+ for(const id of dynamicOfferingIds){delete termOfferings[id];}
+ dynamicOfferingIds.clear();
  for(let i=courses.length-1;i>=0;i--){
   const item=courses[i],original=curriculumMaster.get(item.id);
   if(original){Object.assign(item,original);item.swOnly=swHardcodedMajors.has(item.id)||['전공필수','전공선택'].includes(original.cat);}
@@ -1187,12 +1190,14 @@ function activateTermMetadata(){
   Object.assign(target,{name:r.name.split(/ \([A-Z]/)[0],credit:r.credit,cat:isReq?'전공필수':r.category,required:isReq,swOnly:false});
   if(r.verifiedLiberalArea>=0)target.area=r.verifiedLiberalArea;
   if(r.year)recommendedYears[r.courseId]=r.year;
+  if(typeof termOfferings!=='undefined'&&!termOfferings[r.courseId]){termOfferings[r.courseId]={terms:[semHalf],source:'공식 개설 시간표'};dynamicOfferingIds.add(r.courseId);}
  }
  if(typeof departmentRequirements!=='undefined'&&departmentRequirements[dept]?.courses){
   for(const req of departmentRequirements[dept].courses){
    let target=course(req.id);
    if(!target){c(req.id,req.name,3,'전공필수',-1,true);target=course(req.id);target.dynamicDept=true;}
    else Object.assign(target,{cat:'전공필수',required:true,swOnly:false});
+   if(typeof termOfferings!=='undefined'&&!termOfferings[req.id]){termOfferings[req.id]={terms:[1,2],source:'학과 교과과정'};dynamicOfferingIds.add(req.id);}
   }
  }
  for(const c of courses)Object.assign(c,cohortCourse(c));
