@@ -153,7 +153,7 @@ function save(){appStorage.setItem(key,JSON.stringify(state));render()}function 
 function records(planned=false){return latestAttempts(state.records.filter(r=>r.status==='completed'||planned&&['planned','inprogress'].includes(r.status)).filter(r=>r.grade!=='F')).map(r=>recordCourse(r)).filter(Boolean).filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i)}
 function baseStats(planned=false){const cs=records(planned),sum=fn=>cs.filter(fn).reduce((a,c)=>a+c.credit,0),lib=sum(c=>c.cat.includes('교양')),cap=(typeof activeRuleGroup==='function'?activeRuleGroup().liberalCap:40)??40;return{total:sum(()=>true)-Math.max(0,lib-cap),lib,msc:sum(c=>c.cat.startsWith('MSC')),major:sum(c=>['전공필수','전공선택'].includes(c.cat)),basic:sum(c=>c.cat==='기초교양'),areas:new Set(cs.filter(c=>c.area>=0).map(c=>c.area)),cs};}
 function progress(label,current,max,expected,cat){return `<div class="req"><div class="row"><b>${label}</b><button class="link" data-filter="${cat}">${current} <small>/ ${max}학점</small> ${expected>current?`<span class="pill">예정 ${expected}</span>`:''}　↗</button></div><div class="bar"><i style="width:${Math.min(100,current/max*100)}%"></i><em style="width:${Math.max(0,Math.min(max,expected)-Math.min(max,current))/max*100}%"></em></div></div>`}
-function card(c,history=false){const dept=state.profile?.departmentId||'software',r=state.records.find(r=>r.id===c.id&&(r.grade!=='F'||r.semester===state.semester)),days=['월','화','수','목','금'],catLabel=(c.area!=null&&c.area>=0&&areas[c.area])?areas[c.area]:(c.cat||'교양');return `<article class="course"><div class="row"><span class="pill">${esc(catLabel)}${c.cyber?' · 사이버':''}</span><small>${c.credit}학점${dept==='software'&&designRules[c.id]?` · 설계 ${designRules[c.id].design}`:''} · ${c.id}</small></div><h3>${esc(c.name)}</h3><p class="sub">${c.cyber?'사이버강의':`${days[c.day]||'월'} ${c.start}:00–${c.start+c.duration}:00 · 시간 예시`}</p><div class="row" style="margin-top:15px"><small>${r?r.status==='completed'?'이수 완료':r.status==='inprogress'?'수강 중':'계획에 담김':'개설 여부 미확인'}</small><div><button data-detail="${c.id}">상세</button> <button ${r?'disabled':''} data-add="${c.id}">${r?'등록됨':'＋ 시간표'}</button> <button data-complete="${c.id}">이수 등록</button></div></div></article>`}
+function card(c,history=false){const dept=state.profile?.departmentId||'software',r=state.records.find(r=>r.id===c.id&&(r.grade!=='F'||r.semester===state.semester)),inCart=!r&&typeof isCartCourse==='function'&&isCartCourse(c.id),days=['월','화','수','목','금'],catLabel=(c.area!=null&&c.area>=0&&areas[c.area])?areas[c.area]:(c.cat||'교양');return `<article class="course"><div class="row"><span class="pill">${esc(catLabel)}${c.cyber?' · 사이버':''}</span><small>${c.credit}학점${dept==='software'&&designRules[c.id]?` · 설계 ${designRules[c.id].design}`:''} · ${c.id}</small></div><h3>${esc(c.name)}</h3><p class="sub">${c.cyber?'사이버강의':`${days[c.day]||'월'} ${c.start}:00–${c.start+c.duration}:00 · 시간 예시`}</p><div class="row" style="margin-top:15px"><small>${r?r.status==='completed'?'이수 완료':r.status==='inprogress'?'수강 중':'계획에 담김':inCart?'미리담기됨':'개설 여부 미확인'}</small><div><button data-detail="${c.id}">상세</button> <button ${r?'disabled':''} data-cart-toggle="${c.id}">${r?'등록됨':inCart?'✓ 담기 취소':'＋ 시간표 담기'}</button> <button data-complete="${c.id}">이수 등록</button></div></div></article>`}
 function dashboard(){const s=stats(),p=stats(true),remaining=Math.max(0,132-s.total);return `<div class="grid"><section class="card"><div class="row"><h2>졸업까지, 한 걸음씩</h2><span class="pill">24학번</span></div><p class="sub">졸업 인정 학점 · 교양 상한 40학점 적용</p><div class="big">${s.total}<small> / 132 학점</small></div><div class="bar"><i style="width:${Math.min(100,s.total/132*100)}%"></i><em style="width:${Math.max(0,Math.min(132,p.total)-Math.min(132,s.total))/132*100}%"></em></div><div class="row legend"><span>● 이수 완료　<span style="color:#a4b992">● 이수 예정</span></span><span>${Math.min(100,Math.round(s.total/132*100))}% 달성</span></div><div class="metrics"><div class="sub">남은 학점<b>${remaining}<small> 학점</small></b></div><div class="sub">전체 계획 학점<b>${p.total-s.total}<small> 학점</small></b></div><div class="sub">계획 이수 후 잔여<b>${Math.max(0,132-p.total)}<small> 학점</small></b></div></div></section><section class="card"><div class="row"><h2>영역별 이수 현황</h2><span class="sub">완료 / 필요</span></div><div class="requirements">${progress('전공',s.major,54,p.major,'전공')}${progress('MSC',s.msc,30,p.msc,'MSC')}${progress('전문교양',s.lib,23,p.lib,'교양')}</div><p class="sub">학점 충족 외 필수과목·세부요건도 충족해야 해요.</p></section></div><div class="grid"><section class="card"><div class="row"><div><h2>나의 교양 드래곤볼</h2><p class="sub">7개 영역 중 6개 · 필수 영역 2개 포함</p></div><span class="pill">${Math.min(6,s.areas.size)} / 6 영역</span></div><div class="badges">${areas.map((a,i)=>`<button title="${a}${[3,4].includes(i)?' · 반드시 포함할 영역':''}" data-area="${i}" class="badge ${s.areas.has(i)?'done':p.areas.has(i)?'planned':''} ${[3,4].includes(i)?'required':''}"><div class="symbol">${['文','♧','◷','✧','あ','⚖','⚙'][i]}</div>${a.replace('와 ','와<br>').replace('과 ','과<br>')}</button>`).join('')}</div><div class="callout">${s.areas.has(3)&&s.areas.has(4)?'필수 영역을 모두 채웠어요.':'예술과 디자인 · 제2외국어와 한문은 꼭 이수해야 해요.'}</div></section><section class="card"><div class="row"><h2>잊지 말고 챙겨요</h2><span>↗</span></div><div class="req"><b>MSC 과학 실험 세트</b><p class="sub">대학물리(1) + 대학물리실험(1) ${s.cs.some(c=>c.id==='012102')&&s.cs.some(c=>c.id==='012103')?'✓ 이수':'등 학과 인정 세트 확인'}</p></div><div class="req"><b>전공필수 ${s.cs.filter(c=>c.required).length} / ${courses.filter(c=>c.required).length}과목</b><p class="sub">올해 과목표 기준 · 입학년도 대체관계 확인 필요</p></div><div class="req"><b>외국어 · 졸업논문</b><p class="sub">학과 내규 확인 필요 · 자동 충족 판정 보류</p></div></section></div><div class="row section-heading"><h2>다음 학기, 이런 과목 어때요?</h2><button class="link" data-filter="전체">모든 과목 보기 →</button></div><p class="sub" style="margin-bottom:15px">미이수 과목 제안 · 실제 개설 및 선수요건은 별도 확인</p><div class="course-list">${courses.filter(c=>!state.records.some(r=>r.id===c.id)).filter(c=>c.area>=0&&!s.areas.has(c.area)||c.required).slice(0,4).map(c=>card(c)).join('')}</div>${sourceNote()}`}
 function sourceNote(){return `<div class="sources">기준: 2026 교과과정책자(안) 본문 6·27·47·53쪽, A-6·A-7 · <a href="https://software.hongik.ac.kr/home/templates/curriculum/curriculum" target="_blank" rel="noopener">학과 교육과정 ↗</a><br>학점 계산은 참고용입니다. 설계·외국어·대체과목·입학년도별 전공필수는 추가 검증 중이며, 최종 졸업 판정을 제공하지 않습니다.</div>`}
 function catalog(){const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0;return `<div class="toolbar"><input id="search" placeholder="과목명 또는 학수번호 검색" value="${esc(query)}" aria-label="과목 검색"><select id="category" aria-label="영역 필터">${['전체','전공',...(hideMsc?[]:['MSC']),'교양',...(dept==='software'?['설계']:[]),...areas].map(a=>`<option ${filter===a?'selected':''}>${a}</option>`).join('')}</select></div><p class="sub" style="margin-bottom:18px">선택한 학과(${esc(rg.programme?.name||'소프트웨어융합학과')})와 ${esc(state.semester)}학기 개설 과목 기준입니다.</p><div class="course-list">${courses.filter(c=>(dept==='software'||!c.swOnly)&&(!hideMsc||!c.cat.startsWith('MSC'))&&(filter==='전체'||c.cat.includes(filter)||areas[c.area]===filter||filter==='설계'&&designRules[c.id])&&(c.name.includes(query)||c.id.includes(query))).map(c=>card(c)).join('')||'<p class="empty">검색 결과가 없어요.</p>'}</div>`}
@@ -284,7 +284,7 @@ function historyTermTable(rs){return `<div class="table-wrap"><table><thead><tr>
 history=function(){const terms=[...new Set(state.records.map(r=>r.semester))].sort().reverse(),selected=state.historySemester,rs=state.records.filter(r=>!isEnglishAwardRecord(r)&&(selected==='all'||r.semester===selected)),groups=selected==='all'?terms:[selected];return `<section class="card"><div class="row"><div><h2>내 수강 이력</h2><p class="sub">시간표와 독립적으로 학기를 선택할 수 있어요.</p></div><label class="history-picker">조회 학기 <select id="history-semester" aria-label="수강 이력 학기 선택"><option value="all" ${selected==='all'?'selected':''}>전체 학기</option>${terms.map(t=>`<option ${selected===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label></div>${historyTermSummary(rs)}<p class="sub">전체 학기의 졸업 인정 학점은 클래스넷 공식 집계를 기준으로 합니다. 성적 입력으로 계산한 평점은 공식 평점과 다를 수 있어요.</p></section>${groups.map(term=>{const rows=rs.filter(r=>r.semester===term);return `<section class="card history-term"><div class="row"><h2>${esc(term.replace('-','학년도 '))}학기</h2><span class="pill">${rows.length}과목 · ${rows.reduce((n,r)=>n+(recordCourse(r)?.credit||0),0)} 신청학점</span></div><p class="term-gpa">전체 평점 <b>${gradeAverage(rows).value===null?'—':gradeAverage(rows).value.toFixed(2)}</b> / 4.50　·　전공 평점 <b>${gradeAverage(rows,true).value===null?'—':gradeAverage(rows,true).value.toFixed(2)}</b> / 4.50 <span>입력한 이수 완료 성적 기준</span></p>${rows.length?historyTermTable(rows):'<p class="empty">이 학기의 수강 기록이 없어요.</p>'}</section>`}).join('')}${!rs.length?'<div class="card empty">등록한 수강 기록이 없어요.</div>':''}${englishPanel()}${sourceNote()}`;};
 function catalogMatches(c){const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0;if(dept!=='software'&&c.swOnly)return false;if(hideMsc&&c.cat.startsWith('MSC'))return false;const registered=registeredCourse(c.id);if(registered)return false;if(catalogDesignOnly&&!designRules[c.id])return false;const kind=filter==='전체'||filter==='전공'&&c.cat.startsWith('전공')||filter==='전공필수'&&c.cat==='전공필수'||filter==='전공선택'&&c.cat==='전공선택'||filter==='MSC'&&c.cat.startsWith('MSC')||filter==='교양'&&c.cat.includes('교양')||filter==='사이버강의'&&!!c.cyber||filter==='설계'&&!!designRules[c.id]||areas[c.area]===filter;const q=query.trim().toLowerCase(),nq=q.replace(/\s+/g,'');return kind&&(!q||c.name.toLowerCase().includes(q)||c.name.toLowerCase().replace(/\s+/g,'').includes(nq)||c.id.toLowerCase().includes(q));}
 function catalogResultsHtml(){const dept=state.profile?.departmentId||'software',list=courses.filter(catalogMatches).sort((a,b)=>typeof compareCatalogCourses==='function'?compareCatalogCourses(a,b):a.name.localeCompare(b.name,'ko'));return `<div class="row" style="margin-bottom:18px"><p class="sub">필수 먼저 · ${[Number(state.studentYear||3),...[1,2,3,4].filter(y=>y!==Number(state.studentYear||3))].join(' → ')}학년 순 · 같은 학년은 정규 개설 학기순. 모든 학년의 미등록 과목을 보여줘요.</p><span class="pill">${list.length}과목</span></div><div class="course-list">${list.map(c=>`<div>${dept==='software'&&designRules[c.id]?`<div class="catalog-design"><b>설계 ${designRules[c.id].design}학점</b><span>${designRules[c.id].kind} · ${c.cat==='전공필수'?'전필':'전선'}</span></div>`:''}${card(c)}</div>`).join('')||'<div class="card empty">조건에 맞는 미등록 과목이 없어요.<br>다른 분류나 검색어를 선택해 보세요.</div>'}</div>`;}
-catalog=function(){const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0,tabs=['전체','전공필수','전공선택',...(hideMsc?[]:['MSC']),'교양','사이버강의',...(dept==='software'?['설계']:[])],options=['전체','전공','전공필수','전공선택',...(hideMsc?[]:['MSC']),'교양','사이버강의',...(dept==='software'?['설계']:[]),...areas];return `<div class="catalog-tabs">${tabs.map(f=>`<button data-filter="${f}" class="${filter===f?'active':''}">${f==='전공필수'?'전공필수 · 전필':f==='전공선택'?'전공선택 · 전선':f}</button>`).join('')}</div><div class="toolbar"><input id="search" placeholder="아직 등록하지 않은 과목명·학수번호 검색" value="${esc(query)}" aria-label="과목 검색"><select id="category" aria-label="과목 분류">${options.map(f=>`<option ${filter===f?'selected':''}>${f}</option>`).join('')}</select>${dept==='software'?`<label class="design-toggle"><input type="checkbox" id="catalog-design" ${catalogDesignOnly?'checked':''}>설계학점 있는 과목만</label>`:''}</div><div id="catalog-results">${catalogResultsHtml()}</div>`;};
+catalog=function(){const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0,tabs=['전체','전공필수','전공선택',...(hideMsc?[]:['MSC']),'교양','사이버강의',...(dept==='software'?['설계']:[])],options=['전체','전공','전공필수','전공선택',...(hideMsc?[]:['MSC']),'교양','사이버강의',...(dept==='software'?['설계']:[]),...areas];return `<div id="catalog-cart-panel">${typeof catalogCartHtml==='function'?catalogCartHtml():''}</div><div class="catalog-tabs">${tabs.map(f=>`<button data-filter="${f}" class="${filter===f?'active':''}">${f==='전공필수'?'전공필수 · 전필':f==='전공선택'?'전공선택 · 전선':f}</button>`).join('')}</div><div class="toolbar"><input id="search" placeholder="아직 등록하지 않은 과목명·학수번호 검색" value="${esc(query)}" aria-label="과목 검색"><select id="category" aria-label="과목 분류">${options.map(f=>`<option ${filter===f?'selected':''}>${f}</option>`).join('')}</select>${dept==='software'?`<label class="design-toggle"><input type="checkbox" id="catalog-design" ${catalogDesignOnly?'checked':''}>설계학점 있는 과목만</label>`:''}</div><div id="catalog-results">${catalogResultsHtml()}</div>`;};
 document.addEventListener('change',e=>{if(e.target.id==='history-semester'){state.historySemester=e.target.value;save();}if(e.target.id==='catalog-design'){catalogDesignOnly=e.target.checked;render();}});
 render();
 </script><script>// 2026 교과과정책자 A-6/A-7 및 공통 개설표 40/47/53쪽.
@@ -1417,6 +1417,134 @@ document.addEventListener('click',e=>{
  const k=attemptKey(record),hasOfferings=captureOfferingRows(record.id,record.semester).length>0,ms=meetingState(record),days=['월','화','수','목','금','토','일'];
  const summary=[record.offeringSection?record.offeringSection+'분반':'',ms?.online?'사이버 강의':(ms?.meetings?.length?ms.meetings.map(m=>days[m[0]]+' '+clockText(m[1])+'–'+clockText(m[2])).join(', '):'')].filter(Boolean).join(' · ');
  $('#modal-content').insertAdjacentHTML('beforeend',`<div class="detail-actions" style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0"><p class="sub" style="margin:0 0 8px"><b>${esc(record.semester)}학기 등록 관리</b>${summary?' · '+esc(summary):''}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${hasOfferings?`<button type="button" data-timetable-section="${esc(k)}">분반 변경</button>`:''}<button type="button" data-manual-time="${esc(k)}">시간 직접 수정</button><button type="button" data-detail-remove="${esc(k)}" style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2">시간표에서 삭제</button></div></div>`);
+});
+const catalogCart=new Map();
+function cartKey(id,term=state.semester){return term+':'+id;}
+function isCartCourse(id){return catalogCart.has(cartKey(id));}
+function cartItems(){return [...catalogCart.values()].filter(x=>x.semester===state.semester);}
+function cartPickRow(id,term){
+ const rows=typeof captureOfferingRows==='function'?captureOfferingRows(id,term):[];
+ if(!rows.length)return null;
+ const existingMeetings=state.records.filter(r=>r.semester===term).flatMap(r=>meetingState(r).meetings||[]);
+ const draftMeetings=cartItems().flatMap(x=>x.meetings||[]);
+ const busy=[...existingMeetings,...draftMeetings];
+ return rows.find(row=>!overlaps(busy,(row.meetings||[]).map(m=>[m.day,m.start,m.end,m.room])))||rows[0];
+}
+function cartConflicts(){
+ const items=cartItems(),existing=state.records.filter(r=>r.semester===state.semester),msgs=[];
+ for(let i=0;i<items.length;i++){
+  const a=items[i],ca=course(a.id)?.name||a.id;
+  for(const r of existing)if(overlaps(a.meetings||[],meetingState(r).meetings||[]))msgs.push(`${ca} ↔ 기존 시간표(${recordCourse(r)?.name||r.id})`);
+  for(let j=i+1;j<items.length;j++)if(overlaps(a.meetings||[],items[j].meetings||[]))msgs.push(`${ca} ↔ ${course(items[j].id)?.name||items[j].id}`);
+ }
+ return msgs;
+}
+function cartPreviewGridHtml(compact=true){
+ const existing=state.records.filter(r=>r.semester===state.semester),items=cartItems(),days=['월','화','수','목','금','토','일'];
+ const allMeetings=[...existing.flatMap(r=>meetingState(r).meetings||[]),...items.flatMap(x=>x.meetings||[])];
+ const minH=Math.min(9,...allMeetings.map(m=>Math.floor(m[1]))),maxH=Math.max(18,...allMeetings.map(m=>Math.ceil(m[2])));
+ const pxPerHr=compact?36:52;
+ let html='<div class="live-days"><span></span>'+days.map(d=>`<b>${d}</b>`).join('')+'</div><div class="live-grid" style="height:'+(maxH-minH)*pxPerHr+'px">';
+ for(let h=minH;h<maxH;h++)html+=`<span class="live-hour" style="top:${(h-minH)*pxPerHr}px">${h}:00</span>`;
+ const online=[];
+ for(const r of existing){
+  const c=recordCourse(r),ms=meetingState(r);if(!c)continue;
+  if(!ms.meetings?.length){if(ms.online)online.push(c.name);continue;}
+  for(const [day,start,end,room] of ms.meetings)html+=`<div class="live-event" style="top:${(start-minH)*pxPerHr}px;height:${Math.max(20,(end-start)*pxPerHr-3)}px;left:calc(42px + (100% - 42px) * ${day}/5);width:calc((100% - 42px)/5 - 4px);opacity:.82"><b>${esc(c.name)}</b><small>${clockText(start)}–${clockText(end)}</small></div>`;
+ }
+ for(const item of items){
+  const c=course(item.id);if(!c)continue;
+  if(!item.meetings?.length){online.push(c.name+' (미리보기)');continue;}
+  for(const [day,start,end,room] of item.meetings)html+=`<div class="live-event" style="top:${(start-minH)*pxPerHr}px;height:${Math.max(20,(end-start)*pxPerHr-3)}px;left:calc(42px + (100% - 42px) * ${day}/5);width:calc((100% - 42px)/5 - 4px);background:#dcfce7;border:2px dashed #15803d;color:#14532d"><b>+ ${esc(c.name)}</b><small>${clockText(start)}–${clockText(end)}${room?' · '+esc(room):''}</small></div>`;
+ }
+ html+='</div>';
+ return `<div class="table-wrap" style="margin-top:12px"><div class="live-schedule">${html}</div></div>${online.length?`<p class="sub" style="margin-top:8px">온라인·시간 미지정: ${online.map(esc).join(' · ')}</p>`:''}`;
+}
+function catalogCartHtml(){
+ const items=cartItems();
+ if(!items.length)return `<section class="card" style="padding:14px 18px"><p class="sub" style="margin:0">💡 과목 카드에서 <b>＋ 시간표 담기</b>를 누르면 여러 과목을 한 번에 골라 확정 전 시간표를 미리 볼 수 있어요.</p></section>`;
+ const days=['월','화','수','목','금','토','일'],conflicts=cartConflicts(),addedCredits=items.reduce((n,x)=>n+(course(x.id)?.credit||0),0);
+ const existingCredits=state.records.filter(r=>r.semester===state.semester).reduce((n,r)=>n+(recordCourse(r)?.credit||0),0);
+ return `<section class="card" style="border:1.5px solid #2f7864"><div class="row"><div><h2 style="margin:0">시간표 미리보기 · ${esc(state.semester)} (${items.length}과목 담김)</h2><p class="sub" style="margin:4px 0 0">기존 ${existingCredits}학점 + 새로 담은 ${addedCredits}학점 = <b>총 ${existingCredits+addedCredits}학점</b> (초록 점선이 새로 추가될 과목이에요)</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-cart-modal>크게 미리보기</button><button type="button" data-cart-clear>비우기</button><button type="button" class="primary" data-cart-commit>${items.length}과목 시간표에 확정 등록</button></div></div>${conflicts.length?`<p class="warning" style="margin-top:10px">⚠ 시간 충돌: ${conflicts.map(esc).join(' / ')}</p>`:''}<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${items.map(item=>{
+  const c=course(item.id),rows=typeof captureOfferingRows==='function'?captureOfferingRows(item.id,state.semester):[];
+  const schedText=item.online?'사이버/온라인':(item.meetings?.length?item.meetings.map(m=>`${days[m[0]]} ${clockText(m[1])}–${clockText(m[2])}${m[3]?' '+m[3]:''}`).join(', '):'시간 미확인');
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#f8fafc;border-radius:8px;flex-wrap:wrap"><div><b>${esc(c?.name||item.id)}</b> <small class="sub">${c?.credit||3}학점 · ${esc(schedText)}</small></div><div style="display:flex;align-items:center;gap:6px">${rows.length>1?`<select data-cart-section="${esc(item.id)}" aria-label="${esc(c?.name||item.id)} 분반">${rows.map((row,idx)=>`<option value="${idx}" ${row.section===item.section?'selected':''}>${esc(row.section)}분반 · ${esc(row.meetings.map(m=>days[m.day]+clockText(m.start)+'–'+clockText(m.end)).join('/')||'사이버')}</option>`).join('')}</select>`:''}<button type="button" data-cart-remove="${esc(item.id)}">빼기</button></div></div>`;
+ }).join('')}</div>${cartPreviewGridHtml(true)}</section>`;
+}
+function refreshCartPanel(changedId){
+ const panel=$('#catalog-cart-panel');
+ if(panel)panel.innerHTML=catalogCartHtml();
+ if(changedId){
+  const btn=document.querySelector(`button[data-cart-toggle="${changedId}"]`);
+  if(btn){
+   const inCart=isCartCourse(changedId);
+   btn.textContent=inCart?'✓ 담기 취소':'＋ 시간표 담기';
+   const cardEl=btn.closest('.course');
+   const st=cardEl?.querySelector('.row:last-child > small');
+   if(st)st.textContent=inCart?'미리담기됨':'개설 여부 미확인';
+  }
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cartToggle){
+  const id=b.dataset.cartToggle,k=cartKey(id);
+  if(catalogCart.has(k)){catalogCart.delete(k);refreshCartPanel(id);return;}
+  if(registeredCourse(id))return toast('이미 등록한 과목이에요.');
+  const c=course(id);if(!c)return;
+  const row=cartPickRow(id,state.semester);
+  const meetings=row?(row.meetings||[]).map(m=>[m.day,m.start,m.end,m.room||'']):(c.cyber?[]:[[c.day??0,c.start??9,(c.start??9)+(c.duration??2),'']]);
+  catalogCart.set(k,{id,semester:state.semester,section:row?.section||null,meetings,online:row?Boolean(row.online&&!meetings.length):Boolean(c.cyber)});
+  refreshCartPanel(id);
+  const cs=cartConflicts();
+  if(cs.length)toast('주의: 기존/담긴 과목과 시간이 겹쳐요. 미리보기에서 확인해 주세요.');
+  return;
+ }
+ if(b.dataset.cartRemove){catalogCart.delete(cartKey(b.dataset.cartRemove));refreshCartPanel(b.dataset.cartRemove);return;}
+ if(b.dataset.cartClear!==undefined){
+  const ids=cartItems().map(x=>x.id);
+  ids.forEach(id=>catalogCart.delete(cartKey(id)));
+  refreshCartPanel();
+  ids.forEach(id=>refreshCartPanel(id));
+  return;
+ }
+ if(b.dataset.cartModal!==undefined){
+  const items=cartItems();if(!items.length)return;
+  const cs=cartConflicts();
+  modal(`<h2>시간표 미리보기 · ${esc(state.semester)}</h2><p class="sub">초록 점선 블록이 새로 추가될 ${items.length}개 과목입니다.</p>${cs.length?`<p class="warning">⚠ 시간 충돌: ${cs.map(esc).join(' / ')}</p>`:''}${cartPreviewGridHtml(false)}<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="primary" data-cart-commit>${items.length}과목 시간표에 확정 등록</button></div>`);
+  return;
+ }
+ if(b.dataset.cartCommit!==undefined){
+  const items=cartItems();if(!items.length)return;
+  const cs=cartConflicts();
+  if(cs.length)return toast('시간이 겹치는 과목이 있어요. 분반을 바꾸거나 뺀 뒤 확정해 주세요.');
+  let count=0;
+  for(const item of items){
+   if(state.records.some(r=>r.id===item.id&&r.semester===item.semester))continue;
+   const info=course(item.id);
+   state.records.push({id:item.id,semester:item.semester,status:'planned',grade:null,english:false,
+    ...(item.section?{offeringSection:item.section}:{}),
+    ...(item.meetings?.length?{meetings:item.meetings}:{}),
+    online:item.online===true,timeUnknown:!item.meetings?.length&&!item.online,
+    ...(info?{courseSnapshot:courseSnapshot(info)}:{})});
+   catalogCart.delete(cartKey(item.id,item.semester));
+   count++;
+  }
+  if($('#modal')?.open)$('#modal').close();
+  save();
+  toast(`${count}과목을 시간표에 확정 등록했어요!`);
+ }
+});
+document.addEventListener('change',e=>{
+ const id=e.target.dataset?.cartSection;
+ if(!id)return;
+ const item=catalogCart.get(cartKey(id)),rows=typeof captureOfferingRows==='function'?captureOfferingRows(id,state.semester):[];
+ const row=rows[Number(e.target.value)];
+ if(!item||!row)return;
+ item.section=row.section;
+ item.meetings=(row.meetings||[]).map(m=>[m.day,m.start,m.end,m.room||'']);
+ item.online=Boolean(row.online&&!item.meetings.length);
+ refreshCartPanel();
 });
 render();
 </script><script>// 2026 교과과정책자 및 학과 공지에서 추출한 참고 자료.
