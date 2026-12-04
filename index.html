@@ -5539,35 +5539,37 @@ function etaGrid(source) {
   const {width:w,height:h}=source;
   const pixels=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
   const gray=(x,y)=>{const p=etaColorIndex(w,x,y);return (pixels[p]+pixels[p+1]+pixels[p+2])/3;};
-  const x1=Math.floor(w*.026),x2=Math.floor(w*.070);
+  const x1=Math.floor(w*.024),x2=Math.floor(w*.068);
   const lines=[];
   let start=null;
-  for(let y=Math.floor(h*.09);y<Math.floor(h*.92);y++){
+  for(let y=Math.floor(h*.08);y<Math.floor(h*.92);y++){
     let differences=0;
     const values=[];
     for(let x=x1;x<x2;x+=Math.max(2,Math.floor(w/220))){
       values.push(gray(x,y));
       const min=Math.min(gray(x,y-3),gray(x,y+3)),max=Math.max(gray(x,y-3),gray(x,y+3));
       const value=gray(x,y);
-      if(value<min-11 || value>max+11) differences++;
+      if(value<min-4 || value>max+4) differences++;
     }
-    const horizontal=differences>=values.length*.7 && Math.max(...values)-Math.min(...values)<15;
+    const horizontal=differences>=values.length*.65 && Math.max(...values)-Math.min(...values)<18;
     if(horizontal && start===null) start=y;
     if(!horizontal && start!==null){lines.push(Math.round((start+y-1)/2));start=null;}
   }
   let best=[];
   for(let i=0;i<lines.length-3;i++){
-    const step=lines[i+1]-lines[i];
-    if(step<w*.073 || step>w*.16) continue;
-    const series=[lines[i],lines[i+1]];
-    for(let j=i+2;j<lines.length;j++){
-      const next=series.at(-1)+step, delta=lines[j]-next;
-      if(Math.abs(delta)<=Math.max(4,step*.044)) series.push(lines[j]);
-      else if(delta>step*.08) break;
+    for(let k=i+1;k<Math.min(lines.length,i+5);k++){
+      const step=lines[k]-lines[i];
+      if(step<Math.max(18,w*.045) || step>w*.22) continue;
+      const series=[lines[i],lines[k]];
+      for(let j=k+1;j<lines.length;j++){
+        const next=series.at(-1)+step, delta=lines[j]-next;
+        if(Math.abs(delta)<=Math.max(4,step*.045)) series.push(lines[j]);
+        else if(delta>step*.08) break;
+      }
+      if(series.length>best.length) best=series;
     }
-    if(series.length>best.length) best=series;
   }
-  if(best.length<5) return null;
+  if(best.length<4) return null;
   const top=best[0], end=best.at(-1), step=(end-top)/(best.length-1);
   const edges=[.072,.254,.437,.620,.803,.978].map(f=>Math.round(f*w));
   const darkTheme=gray(Math.round(w*.045),Math.max(0,Math.round(top-12)))<100;
@@ -5585,22 +5587,28 @@ function etaGrid(source) {
   const bg=[med(0),med(1),med(2)];
   const blocks=[];
   const sameColor=(a,b)=>a&&b&&a.every((v,i)=>Math.abs(v-b[i])<=18);
+  const colorDist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
   const pixelColor=(cx,y)=>{
     if(y>=end) return null;
     const p=etaColorIndex(w,cx,y), r=pixels[p],g=pixels[p+1],b=pixels[p+2];
-    const diff=Math.abs(r-bg[0])+Math.abs(g-bg[1])+Math.abs(b-bg[2]);
-    return diff>=18?[r,g,b]:null;
+    const diff=colorDist([r,g,b],bg);
+    return diff>=14?[r,g,b]:null;
   };
   for(let day=0;day<5;day++){
     const left=edges[day],right=edges[day+1],center=Math.round(right-(right-left)*.025);
     let run=null;
     for(let y=top;y<=end;y++){
       const color=pixelColor(center,y);
+      const nearBoundary=Math.abs(((y-top)/step)-Math.round((y-top)/step))*step<=3;
+      const borderSplit=run&&color&&nearBoundary&&(y-run.top>=step*.43)&&(colorDist(color,bg)<colorDist(run.color,bg)*.55);
       if(run){
         if(y-run.top===2 && color && sameColor(color,run.color)) run.color=color;
-        if(sameColor(color,run.color)) continue;
-        if(y-run.top>=step*.43) blocks.push({day,left,right,top:run.top,bottom:y});
-        run=color?{top:y,color}:null;
+        if(!borderSplit && sameColor(color,run.color)) continue;
+        if(y-run.top>=step*.43){
+          const luma=(run.color[0]+run.color[1]+run.color[2])/3;
+          blocks.push({day,left,right,top:run.top,bottom:y,dark:luma<155});
+        }
+        run=color&&!borderSplit?{top:y,color}:null;
       }else if(color){
         run={top:y,color};
       }
@@ -5623,7 +5631,7 @@ function etaCrop(source,left,top,width,height,limit=900,lightText=false) {
 }
 
 function etaName(value) {
-  return normalizedName(value).replace(/[^a-z0-9가-힣]/g,'').replace(/ⅰ/g,'i');
+  return normalizedName(value).replace(/ⅰ/g,'i').replace(/ⅱ/g,'ii').replace(/ⅲ/g,'iii').replace(/[^a-z0-9가-힣]/g,'');
 }
 
 function etaDistance(a,b) {
@@ -5640,26 +5648,49 @@ function etaCourse(text,term) {
   const lines=text.normalize('NFKC').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   if (!lines.length || /^(근로|알바|운동|공강)/.test(lines[0])) return null;
   const roomPattern=/(?:^|\s)([A-Z]\s*[0-9OIL]\s*[0-9OIL]\s*[0-9OIL](?:\s*[-–]\s*\d+)?)(?=\s|$)/i;
+  const timePattern=/\d{1,2}\s*:\s*\d{2}\s*[-~–]\s*\d{1,2}\s*:\s*\d{2}/g;
   const rawRoom=lines.join('\n').match(roomPattern)?.[1]||'';
   const room=rawRoom.toUpperCase().replace(/\s/g,'').replace('–','-')
     .replace(/^(.)(.*)$/,(_,building,number)=>building+number.replace(/O/g,'0').replace(/[IL]/g,'1'));
-  const titleLines=lines.map(line=>line.replace(roomPattern,'').trim()).filter(Boolean);
-  const label=etaName(titleLines.slice(0,3).join(''));
+  const titleLines=lines.map(line=>line.replace(roomPattern,'').replace(timePattern,'').replace(/(?:\.{2,}|…)+$/,'').trim()).filter(Boolean);
+  const candidates=[...new Set([
+    etaName(titleLines[0]||''),
+    etaName(titleLines.slice(0,2).join('')),
+    etaName(titleLines.slice(0,3).join(''))
+  ])].filter(s=>s.length>=2);
+  if(!candidates.length) return null;
   const pool=new Map(courses.filter(c=>!c.id.startsWith('pending-')).map(c=>[c.id,c]));
-  if(term && typeof historicalSchoolRows==='function') for(const row of historicalSchoolRows(term)){
+  const lookupTerm=term||(typeof state!=='undefined'&&state.semester)||'2026-1';
+  if(lookupTerm && typeof historicalSchoolRows==='function') for(const row of historicalSchoolRows(lookupTerm)){
     if(!pool.has(row.courseId)) pool.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,
       cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1});
   }
   const names=[...pool.values()].map(c=>({c,name:etaName(c.name)})).filter(item=>item.name.length>=2);
-  const exact=names.filter(item=>label===item.name);
-  if(exact.length===1) return {c:exact[0].c,room,matchKind:'exact'};
-  for(const sub of [etaName(titleLines[0]||''),etaName(titleLines.slice(0,2).join(''))]){
-    if(sub.length>=2){const m=names.filter(item=>sub===item.name);if(m.length===1)return {c:m[0].c,room,matchKind:'exact'};}
+  for(const sub of candidates){
+    const exact=names.filter(item=>sub===item.name);
+    if(exact.length===1) return {c:exact[0].c,room,matchKind:'exact'};
   }
-  const near=names.filter(item=>item.name.length>=4 && Math.abs(item.name.length-label.length)<=2)
-    .map(item=>({...item,score:etaDistance(label,item.name)})).sort((a,b)=>a.score-b.score);
-  if(near[0] && near[0].score<=Math.max(1,Math.floor(label.length/6)) && near[1]?.score!==near[0].score){
-    return {c:near[0].c,room,matchKind:'partial'};
+  for(const sub of candidates){
+    if(sub.length>=4){
+      const pref=names.filter(item=>item.name.startsWith(sub));
+      if(pref.length===1) return {c:pref[0].c,room,matchKind:'exact'};
+    }
+  }
+  for(const sub of candidates){
+    if(sub.length<3) continue;
+    const near=names.filter(item=>item.name.length>=3 && Math.abs(item.name.length-sub.length)<=3)
+      .map(item=>({...item,score:etaDistance(sub,item.name)})).sort((a,b)=>a.score-b.score);
+    if(near[0] && near[0].score<=Math.max(1,Math.floor(sub.length/4)) && near[1]?.score!==near[0].score){
+      return {c:near[0].c,room,matchKind:'partial'};
+    }
+  }
+  for(const sub of candidates){
+    if(sub.length<4) continue;
+    const contained=names.filter(item=>item.name.length>=3 && sub.includes(item.name))
+      .sort((a,b)=>b.name.length-a.name.length);
+    if(contained.length && (contained.length===1 || contained[0].name.length>contained[1].name.length)){
+      return {c:contained[0].c,room,matchKind:'partial'};
+    }
   }
   return null;
 }
@@ -5727,16 +5758,22 @@ async function readEtaCapture(worker,file,full,preview) {
   const found=new Map();
   for(const block of blocks){
     const {day,left,right,top:y,bottom}=block;
-    const {data}=await worker.recognize(await etaCrop(source,left+3,y+2,right-left-6,Math.min(bottom-y-3,Math.round(step*1.04)),620));
+    const lightText=Boolean(block.dark||dark);
+    const {data}=await worker.recognize(await etaCrop(source,left+3,y+2,right-left-6,Math.min(bottom-y-3,Math.round(step*1.04)),620,lightText));
     let match=etaCourse(data.text,term);
     if(!match?.room && bottom-y>step*1.08){
-      const {data:expanded}=await worker.recognize(await etaCrop(source,left+3,y+2,right-left-6,Math.min(bottom-y-3,Math.round(step*1.55)),720));
+      const {data:expanded}=await worker.recognize(await etaCrop(source,left+3,y+2,right-left-6,Math.min(bottom-y-3,Math.round(step*1.55)),720,lightText));
       const alternative=etaCourse(expanded.text,term);
       if(alternative && (!match || alternative.c.id===match.c.id && alternative.room)) match=alternative;
     }
     if(!match || match.matchKind==='partial'){
       await worker.setParameters({tessedit_pageseg_mode:'11'});
-      const {data:retry}=await worker.recognize(await etaCrop(source,left+2,y+1,right-left-4,bottom-y-2,850));
+      const {data:retry}=await worker.recognize(await etaCrop(source,left+2,y+1,right-left-4,bottom-y-2,850,lightText));
+      if(!retry.text.trim() || !etaCourse(retry.text,term)){
+        const {data:inv}=await worker.recognize(await etaCrop(source,left+2,y+1,right-left-4,bottom-y-2,850,!lightText));
+        const invMatch=etaCourse(inv.text,term);
+        if(invMatch?.matchKind==='exact'||(!match&&invMatch)) match=invMatch;
+      }
       await worker.setParameters({tessedit_pageseg_mode:'6'});
       const alternative=etaCourse(retry.text,term);
       if(alternative?.matchKind==='exact'||!match)match=alternative;
@@ -5764,17 +5801,27 @@ async function readEtaCapture(worker,file,full,preview) {
     for(const cand of candidates){const sc=scoreBase(cand);if(sc>bestScore){bestScore=sc;bestBase=cand;}}
     if(bestBase!==base){for(const r of found.values())r.meetings=r.meetings.map(([d,s,e,rm])=>[d,s-base+bestBase,e-base+bestBase,rm]);}
   }
-  const footerHeight=Math.min(source.height-gridEnd-2,Math.round(step*1.8));
-  let onlineText=full.text;
+  const footerHeight=Math.min(source.height-gridEnd-2,Math.round(step*1.4));
+  let onlineText=full.text, footerText='';
   if(footerHeight>10){
-    const {data:footer}=await worker.recognize(await etaCrop(source,Math.round(source.width*.045),gridEnd+3,
-      Math.round(source.width*.91),footerHeight,1100,dark));
-    onlineText=footer.text+'\n'+onlineText;
+    const {data:footer}=await worker.recognize(await etaCrop(source,Math.round(source.width*.035),gridEnd+3,
+      Math.round(source.width*.93),footerHeight,1100,dark));
+    footerText=footer.text||'';
+    onlineText=footerText+'\n'+onlineText;
   }
   for(const line of onlineText.split(/\r?\n/)){
     const cyber=line.match(/^(.*?)\s*\(?\s*사이\s*버\s*강\s*좌/);
     if(!cyber) continue;
     const match=etaCourse(cyber[1],term);
+    if(!match || found.has(match.c.id)) continue;
+    const {c,matchKind}=match;
+    found.set(c.id,{id:c.id,source:'eta-capture',grade:null,english:false,meetings:[],
+      online:true,selected:matchKind==='exact',matchKind,courseSnapshot:courseSnapshot(c)});
+  }
+  for(const line of footerText.split(/\r?\n/)){
+    if(/학점\s*계산기|평균\s*학점|취득\s*학점/.test(line)) break;
+    const clean=line.replace(/\s+(담당교수|[가-힣]{2,4})\s*$/,'').trim();
+    const match=etaCourse(clean||line,term);
     if(!match || found.has(match.c.id)) continue;
     const {c,matchKind}=match;
     found.set(c.id,{id:c.id,source:'eta-capture',grade:null,english:false,meetings:[],
