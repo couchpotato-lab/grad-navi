@@ -5758,7 +5758,7 @@ async function readEtaCapture(worker,file,full,preview) {
   const found=new Map();
   for(const block of blocks){
     const {day,left,right,top:y,bottom}=block;
-    const lightText=Boolean(block.dark||dark);
+    const lightText=Boolean(block.dark);
     const {data}=await worker.recognize(await etaCrop(source,left+3,y+2,right-left-6,Math.min(bottom-y-3,Math.round(step*1.04)),620,lightText));
     let match=etaCourse(data.text,term);
     if(!match?.room && bottom-y>step*1.08){
