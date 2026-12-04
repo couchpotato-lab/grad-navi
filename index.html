@@ -5570,7 +5570,8 @@ function etaGrid(source) {
     }
   }
   if(best.length<4) return null;
-  const top=best[0], end=best.at(-1), step=(end-top)/(best.length-1);
+  const top=best[0], step=(best.at(-1)-top)/(best.length-1);
+  let end=best.at(-1);
   const edges=[.072,.254,.437,.620,.803,.978].map(f=>Math.round(f*w));
   const darkTheme=gray(Math.round(w*.045),Math.max(0,Math.round(top-12)))<100;
   const bgSamples=[];
@@ -5588,6 +5589,17 @@ function etaGrid(source) {
   const blocks=[];
   const sameColor=(a,b)=>a&&b&&a.every((v,i)=>Math.abs(v-b[i])<=18);
   const colorDist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
+  if(end+step*0.9<h){
+    let hasBelow=false;
+    for(let day=0;day<5&&!hasBelow;day++){
+      const cx=Math.round(edges[day+1]-(edges[day+1]-edges[day])*.025);
+      for(let y=Math.round(end+4);y<Math.min(h-2,Math.round(end+step*.85));y+=2){
+        const p=etaColorIndex(w,cx,y);
+        if(colorDist([pixels[p],pixels[p+1],pixels[p+2]],bg)>=14){hasBelow=true;break;}
+      }
+    }
+    if(hasBelow) end=Math.min(h-1,Math.round(end+step));
+  }
   const pixelColor=(cx,y)=>{
     if(y>=end) return null;
     const p=etaColorIndex(w,cx,y), r=pixels[p],g=pixels[p+1],b=pixels[p+2];
