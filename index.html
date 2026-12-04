@@ -301,7 +301,9 @@ function offer(ids,terms,source,main=null){ids.split(',').forEach(id=>termOfferi
 offer('725843,704818,704711',[1,2],'학과 교육과정 A-6/A-7 · 2학기 부학기',1);
 offer('704814',[1,2],'학과 교육과정 A-7 · 1학기 부학기',2);
 offer('704308,704509,704612,704826,704502,704512,704828,704832,704713,704805,704811,704817',[1],'학과 교육과정 A-6/A-7');
-offer('704305,704413,704406,704410,704827,704831,704511,704514,704816,704822,704833,704836,190426,704825,704837,704839,704840',[2],'학과 교육과정 A-6/A-7');
+offer('704305,704413,704406,704410,704827,704831,704511,704514,704816,704822,704833,704836,704825,704837,704839,704840',[2],'학과 교육과정 A-6/A-7');
+offer('190426',[1,2],'과기대 공통 전공 · 매학기');
+offer('725831',[2],'과기대 공통 전공 · 2학기');
 offer('002742',[1,2],'학과 교육과정 A-7');
 offer('012102,012105,012108,012109,012112,012114,012201,012202,012203,012204,012205,012206,012207,012208,012301,012306,101810,704834,012316,012317,012320',[1,2],'MSC 공통 개설표 53쪽 · 매학기');
 offer('012103,012124,012125,012210,012312',[1],'MSC 공통 개설표 53쪽');
@@ -309,7 +311,7 @@ offer('012106,012113,012122,012123,012128,012313,012318,012319',[2],'MSC 공통 
 offer('001012,001020,001023,002590,002551,002529,002442,002586,002587,002059,002056,002605,002601,002603,002543,004189,008753,002579,002580,002207,002530,002019',[1,2],'공학교양 공통 개설표 47쪽 · 매학기');
 offer('004176',[2],'공학교양 공통 개설표 47쪽');
 offer('002129,002134,002641,008751',[1,2],'교양/사이버강좌 개설표 40쪽 · 매학기');
-const additionalMajorCourses=[['704509','디지털공학'],['704502','확률및불규칙변수'],['704832','인터넷공학(2)'],['704713','가상현실프로그래밍'],['704817','모바일시스템융합및실습'],['704825','안드로이드프로그래밍및실습'],['704837','블록체인개론'],['704839','지능형무선통신네트워크'],['704840','인공지능']];
+const additionalMajorCourses=[['704509','디지털공학'],['704502','확률및불규칙변수'],['704832','인터넷공학(2)'],['704713','가상현실프로그래밍'],['704817','모바일시스템융합및실습'],['704825','안드로이드프로그래밍및실습'],['704837','블록체인개론'],['704839','지능형무선통신네트워크'],['704840','인공지능'],['725831','사물인터넷 응용']];
 additionalMajorCourses.forEach(([id,name])=>{if(!course(id))c(id,name,3,'전공선택');});
 function offeredIn(id,term=state.semester){const o=termOfferings[id];return !!o&&o.terms.includes(Number(term.split('-')[1]));}
 function offeringLabel(id){const o=termOfferings[id];if(!o)return '개설학기 미확인';if(o.main)return `${o.main}학기 정규 · ${o.main===1?2:1}학기 부학기`;return o.terms.length===2?'매학기':`${o.terms[0]}학기 개설`;}
@@ -1188,20 +1190,24 @@ if(!course('002559'))c('002559','예술과법',3,'교양(영역미확인)',-1);
 offer('002559',[1,2],'2026 교과과정책자 본문 46쪽 · 매학기');
 const curriculumMaster=new Map(courses.map(c=>[c.id,{...c}]));
 function hydrateRecordMetadata(){snapshotRecords();for(const r of state.records){const info=recordCourse(r);if(info&&!course(r.id))courses.push({...info,day:0,start:9,duration:2,prof:'담당교수 미확인'});}}
+function resolvedCollegeId(department){
+ return state.profile?.collegeId||(typeof sejongProgrammes!=='undefined'&&sejongProgrammes.programmes?.find(p=>p.id===department)?.collegeId)||(department==='software'?'aid':null);
+}
 function scopedRows(s){
  const department=state.profile?.departmentId||'software';
- const college=state.profile?.collegeId||(department==='software'?'aid':null);
+ const college=resolvedCollegeId(department);
  return (s?.rows||[]).filter(r=>!r.departmentId||r.departmentId===department||r.departmentId==='shared'||r.departmentId==='college:'+college);
 }
-const swHardcodedMajors=new Set(['704818','704413','704612','704826','704814','725843','704711','704822','704512']);
+const swHardcodedMajors=new Set(['704818','704413','704612','704826','704814','704711','704822','704512']);
+const aidCommonMajors=new Set(['725843','190426','725831']);
 const dynamicOfferingIds=new Set();
 function activateTermMetadata(){
- const dept=state.profile?.departmentId||'software',semHalf=Number((state.semester||'2026-1').split('-')[1])||1;
+ const dept=state.profile?.departmentId||'software',college=resolvedCollegeId(dept),semHalf=Number((state.semester||'2026-1').split('-')[1])||1;
  for(const id of dynamicOfferingIds){delete termOfferings[id];}
  dynamicOfferingIds.clear();
  for(let i=courses.length-1;i>=0;i--){
   const item=courses[i],original=curriculumMaster.get(item.id);
-  if(original){Object.assign(item,original,{offeredInTerm:false,actualSchedule:'',sectionCount:0});item.swOnly=swHardcodedMajors.has(item.id)||['전공필수','전공선택'].includes(original.cat);}
+  if(original){Object.assign(item,original,{offeredInTerm:false,actualSchedule:'',sectionCount:0});item.swOnly=(aidCommonMajors.has(item.id)&&college==='aid')?false:(swHardcodedMajors.has(item.id)||['전공필수','전공선택'].includes(original.cat));}
   else if(item.dynamicDept)courses.splice(i,1);
   else Object.assign(item,{offeredInTerm:false,actualSchedule:'',sectionCount:0});
  }
@@ -1290,7 +1296,7 @@ refreshSchedules=async function(){
  for(const r of state.records.filter(r=>r.status==='planned'&&r.offeringSection&&r.timetableSource!=='eta-capture')){const row=publishedRow(r);if(row){const meetings=row.meetings.map(m=>[m.day,m.start,m.end,m.room]),previous=JSON.stringify([r.meetings,r.courseSnapshot,r.online,r.timeUnknown]);r.meetings=meetings;r.online=row.online;r.timeUnknown=!meetings.length&&!row.online;r.courseSnapshot=courseSnapshot({id:row.courseId,name:row.name,credit:row.credit,cat:row.category,area:r.courseSnapshot?.area??-1,required:row.category==='전공필수'});if(previous!==JSON.stringify([r.meetings,r.courseSnapshot,r.online,r.timeUnknown]))changed=true;}}
  activateTermMetadata();scheduleProblems=checkSemester();if(changed&&cloudReady){cloudPending=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloud,500);}render();
 };
-offeredIn=function(id,term=state.semester){return officialSchedules[term]?scopedRows(officialSchedules[term]).some(r=>r.courseId===id):platformOffered(id,term);};
+offeredIn=function(id,term=state.semester){return officialSchedules[term]?scopedRows(officialSchedules[term]).some(r=>r.courseId===id):(term===state.semester&&course(id)?.offeredInTerm)||platformOffered(id,term);};
 actualOfferingDialog=function(id){const rows=scopedRows(officialSchedules[state.semester]).filter(r=>r.courseId===id);if(!rows.length)return toast('선택한 학과의 개설 분반이 없어요.');modal(`<h2>${esc(course(id)?.name||id)}</h2><p>공식 개설 분반을 선택해 주세요.</p><select id="actual-section">${rows.map((r,i)=>`<option value="${i}">${esc(r.section)}분반 · ${esc(r.professor||'담당교수 미기재')} · ${r.meetings.map(m=>['월','화','수','목','금','토','일'][m.day]+' '+clockText(m.start)+'–'+clockText(m.end)).join(' / ')||'온라인·시간 미지정'}</option>`).join('')}</select><button class="primary" data-actual-add="${esc(id)}">이 분반 시간표에 담기</button>`);};
 addActual=function(id){
  const rows=scopedRows(officialSchedules[state.semester]).filter(r=>r.courseId===id),row=rows[Number($('#actual-section').value)];if(!row)return toast('분반을 다시 선택해 주세요.');
@@ -4736,7 +4742,7 @@ function historicalSchoolRows(term) {
   const termYear=Number(String(term||'').split('-')[0]||0);
   if(termYear>=2027) return [];
   const department=state.profile?.departmentId||'software';
-  const college=state.profile?.collegeId||(department==='software'?'aid':null);
+  const college=state.profile?.collegeId||(typeof sejongProgrammes!=='undefined'&&sejongProgrammes.programmes?.find(p=>p.id===department)?.collegeId)||(department==='software'?'aid':null);
   const cohort=Number(state.profile?.admissionYear||2024)<2022?'2016':'2022';
   const verified=(typeof hongikAccessArchive!=='undefined'&&hongikAccessArchive[cohort]?.[term])||null;
   const mapExtra=(row,dept)=>({
@@ -4749,7 +4755,13 @@ function historicalSchoolRows(term) {
   const sharedRows=(sejongExtraArchive.shared?.[term]||[]).map(r=>mapExtra(r,'shared'));
   const combinedExtra=[...extraRows,...sharedRows];
   if(verified){
-    const base=verified.filter(row=>row[7]||row[4]?.includes('교양')||(row[9].common?college==='aid':department==='software')).map(row=>{
+    let source=verified;
+    if(cohort==='2016'&&college==='aid'&&hongikAccessArchive['2022']?.[term]){
+      const existing=new Set(verified.map(row=>row[0]+':'+row[1]));
+      const commonMajors=hongikAccessArchive['2022'][term].filter(row=>row[9]?.common&&row[4]?.includes('전공')&&!existing.has(row[0]+':'+row[1]));
+      if(commonMajors.length)source=[...verified,...commonMajors];
+    }
+    const base=source.filter(row=>row[7]||row[4]?.includes('교양')||(row[9].common?college==='aid':department==='software')).map(row=>{
       const [courseId,section,name,credit,category,area,english,cyber,blocks,metadata]=row;
       const room=archiveVerifiedRooms[[term,courseId,section].join(':')]||'';
       return {courseId,section,name,credit,category,english,cyber,archive:true,online:cyber&&!blocks.length,
