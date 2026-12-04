@@ -69,15 +69,28 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-73VYMKQKC6');
+  function currentDeptParams() {
+    var deptEl = document.getElementById('profile-department');
+    var yearEl = document.getElementById('profile-year');
+    var deptId = (deptEl && deptEl.value) || (typeof state !== 'undefined' && state.profile && state.profile.departmentId) || 'software';
+    var prog = typeof sejongProgrammes !== 'undefined' && sejongProgrammes.programmes && sejongProgrammes.programmes.find(function(p) { return p.id === deptId; });
+    var deptName = (prog && prog.name) || deptId;
+    var admYear = Number((yearEl && yearEl.value) || (typeof state !== 'undefined' && state.profile && state.profile.admissionYear) || 2026);
+    return { department_id: deptId, department_name: deptName, admission_year: String(admYear) };
+  }
   document.addEventListener('click', function(e) {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.platform === 'import') gtag('event', 'open_capture_import');
-    if (b.dataset.platform === 'import-confirm') gtag('event', 'confirm_capture_import');
-    if (b.dataset.platform === 'profile-save') gtag('event', 'save_department_profile');
-    if (b.dataset.recommend === 'open') gtag('event', 'open_recommend');
-    if (b.dataset.recommend === 'run') gtag('event', 'run_recommend');
-    if (b.dataset.view) gtag('event', 'switch_tab', { tab_name: b.dataset.view });
+    const p = currentDeptParams();
+    if (b.dataset.platform === 'import') gtag('event', 'open_capture_import', p);
+    if (b.dataset.platform === 'import-confirm') gtag('event', 'confirm_capture_import', p);
+    if (b.dataset.platform === 'profile-save') {
+      gtag('set', 'user_properties', p);
+      gtag('event', 'save_department_profile', p);
+    }
+    if (b.dataset.recommend === 'open') gtag('event', 'open_recommend', p);
+    if (b.dataset.recommend === 'run') gtag('event', 'run_recommend', p);
+    if (b.dataset.view) gtag('event', 'switch_tab', Object.assign({ tab_name: b.dataset.view }, p));
   });
 </script>
 </head><body><aside><a class="brand" href="#">✳ <span>grad navi<small>나의 학업, 나의 방향</small></span></a><div class="school">HONGIK UNIVERSITY<br><b>소프트웨어융합학과</b><small>세종캠퍼스 · 24학번</small></div><nav><button data-view="home" class="active">◫　졸업 대시보드</button><button data-view="schedule">▦　학기별 시간표</button><button data-view="courses">⌕　과목 탐색</button><button data-view="history">☷　내 수강 이력</button></nav><div class="aside-bottom"><span class="dot"></span> 이 브라우저에 자동 저장<br><small>지원: 21~26학번 · 공학인증 기준</small></div></aside><main><header><span>MY ACADEMIC NAVIGATOR</span><button id="help">ⓘ 적용 기준</button></header><div class="heading"><div><div class="eyebrow">차근차근, 졸업을 향해</div><h1 id="title">나의 졸업 로드맵<span>↗</span></h1><p id="subtitle">남은 요건을 확인하고, 다음 학기를 그려보세요.</p></div><select id="semester" aria-label="계획 학기"><option>2022-1</option><option>2022-2</option><option>2023-1</option><option>2023-2</option><option>2024-1</option><option>2024-2</option><option>2025-1</option><option>2025-2</option><option>2026-1</option><option>2026-2</option><option>2027-1</option><option>2027-2</option><option>2028-1</option></select></div><div class="notice">✦ <b>나만의 계획을 시작해 보세요.</b> 내 수강 이력을 입력하거나 캡처로 가져오세요. 성적·영어강의 여부는 직접 확인해 주세요. 과목 탐색의 신규 강좌 시간은 예시입니다.</div><div id="content"></div></main><dialog id="modal"><div id="modal-content"></div><button id="close-modal" class="primary">확인</button></dialog><div id="toast" role="status"></div><div id="account-loading" class="account-loading"><h2>내 학업 기록을 불러오는 중…</h2><p>로그인 계정과 저장된 정보를 확인하고 있어요.</p></div><script>const exampleMode = false, exampleId = null, appStorage = localStorage;
