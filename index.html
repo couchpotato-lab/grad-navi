@@ -1293,12 +1293,20 @@ function activateTermMetadata(){
   if(!byCourse.has(r.courseId))byCourse.set(r.courseId,[]);
   byCourse.get(r.courseId).push(r);
  }
+ const seoulCommonLiberalCatalog={
+  '002036':{name:'현대사회와윤리',credit:3,area:0},'002173':{name:'언어의이해',credit:3,area:0,cyber:true},'002530':{name:'협상의기술',credit:3,area:0},'002551':{name:'논리와사고',credit:3,area:0},'002585':{name:'문학과창의적사고',credit:3,area:0},'002589':{name:'현대인의의사소통',credit:3,area:0},'002590':{name:'서양철학입문',credit:3,area:0},'002591':{name:'동양철학입문',credit:3,area:0},
+  '002019':{name:'인간관계론',credit:3,area:1,cyber:true},'002022':{name:'사회학의이해',credit:3,area:1},'002034':{name:'매스컴과현대사회',credit:3,area:1,cyber:true},'002177':{name:'마케팅의이해',credit:3,area:1},'002442':{name:'경제학입문',credit:3,area:1},'002529':{name:'인간심리의이해',credit:3,area:1,cyber:true},'002592':{name:'회계의이해',credit:3,area:1},
+  '002207':{name:'한국의문화유산',credit:3,area:2},'002540':{name:'문화인류학입문',credit:3,area:2},'002544':{name:'세계시민의식',credit:3,area:2},'002586':{name:'동양사의이해',credit:3,area:2},'002587':{name:'한국사의이해',credit:3,area:2},'002588':{name:'서양사의이해',credit:3,area:2},'002593':{name:'글로벌문화와리더십',credit:3,area:2},'002686':{name:'글로벌사회의이해',credit:3,area:2},
+  '002056':{name:'미술의이해',credit:3,area:3},'002059':{name:'현대생활과디자인',credit:3,area:3},'002163':{name:'대중예술의이해',credit:3,area:3},'002248':{name:'예술과건축',credit:3,area:3},'002257':{name:'조형예술과미학',credit:3,area:3},'002584':{name:'사진예술의이해',credit:3,area:3},'002595':{name:'디지털디자인입문',credit:3,area:3},'420101':{name:'시각과이미지',credit:3,area:3},
+  '002597':{name:'교양독일어(1)',credit:3,area:4},'002598':{name:'교양독일어(2)',credit:2,area:4},'002599':{name:'교양프랑스어(1)',credit:3,area:4},'002600':{name:'교양프랑스어(2)',credit:2,area:4},'002601':{name:'교양일본어(1)',credit:3,area:4},'002602':{name:'교양일본어(2)',credit:2,area:4},'002603':{name:'교양중국어(1)',credit:3,area:4},'002604':{name:'교양중국어(2)',credit:2,area:4},'002605':{name:'교양한문(1)',credit:3,area:4},'002606':{name:'교양한문(2)',credit:3,area:4},'002607':{name:'교양스페인어(1)',credit:3,area:4},'002608':{name:'교양스페인어(2)',credit:2,area:4},
+  '002129':{name:'정보사회와저작권',credit:3,area:5},'002543':{name:'현대사회와법',credit:3,area:5},'002558':{name:'지식재산과법',credit:3,area:5},'002559':{name:'예술과법',credit:3,area:5},'002560':{name:'인권과국가',credit:3,area:5},'002561':{name:'범죄와사회',credit:3,area:5},'002578':{name:'국제관계와법',credit:3,area:5},
+  '002044':{name:'화학과문명',credit:3,area:6,cyber:true},'002046':{name:'과학사',credit:3,area:6},'002048':{name:'현대문명과수학',credit:3,area:6},'002533':{name:'생물학탐구',credit:3,area:6,cyber:true},'002534':{name:'컴퓨터활용기초',credit:3,area:6,cyber:true},'002579':{name:'컴퓨터SW기초',credit:3,area:6},'002580':{name:'문제해결과SW프로그래밍',credit:3,area:6}
+ };
  for(const [courseId,secRows] of byCourse){
   const r=secRows.find(x=>x.meetings?.length)||secRows[0];
   const isReq=secRows.some(x=>x.category==='전공필수')||reqIds.has(courseId);
-  const verifiedCyberAreas={'002019':1,'002034':1,'002529':1,'002173':0,'002530':0};
   const areaRow=secRows.find(x=>x.verifiedLiberalArea!=null&&x.verifiedLiberalArea>=0);
-  const areaVal=areaRow?areaRow.verifiedLiberalArea:(verifiedCyberAreas[courseId]??-1);
+  const areaVal=areaRow?areaRow.verifiedLiberalArea:(seoulCommonLiberalCatalog[courseId]?.area??-1);
   const m=r.meetings?.[0];
   const allCyber=secRows.every(x=>x.cyber||x.online&&!x.meetings?.length);
   const schedList=(r.meetings||[]).map(mt=>`${days[mt.day]} ${clockText(mt.start)}–${clockText(mt.end)}${mt.room?' '+mt.room:''}`).join(', ');
@@ -1328,6 +1336,15 @@ function activateTermMetadata(){
  if(dept==='bio'){
   for(const [id,name,credit] of [['730413','유체역학',3],['730525','열및물질전달',3],['730726','창의종합설계',4],['730826','종합설계',4],['730627','화학공학실험',4],['730827','바이오공학실험',3]]){
    if(!course(id)){c(id,name,credit,'전공선택',-1,false);const t=course(id);t.dynamicDept=true;t.offeredInTerm=false;}
+  }
+ }
+ if(college!=='aid'){
+  for(const [id,item] of Object.entries(seoulCommonLiberalCatalog)){
+   if(byCourse.has(id))continue;
+   let target=course(id);
+   if(!target){c(id,item.name,item.credit,'영역교양',item.area,false);target=course(id);target.dynamicDept=true;}
+   Object.assign(target,{cat:'영역교양',area:item.area,swOnly:false,seoulOnly:true,cyber:Boolean(item.cyber),offeredInTerm:true,actualSchedule:item.cyber?'사이버강의':'서울캠퍼스 공통교양'});
+   if(typeof termOfferings!=='undefined'&&!termOfferings[id]){termOfferings[id]={terms:[1,2],source:'서울캠퍼스 공통교양 시간표'};dynamicOfferingIds.add(id);}
   }
  }
  for(const c of courses)Object.assign(c,cohortCourse(c));
