@@ -558,7 +558,7 @@ function normalizeCaptureText(text) {
     .replace(/([12])\s*학\s*기/g,'$1학기');
 }
 const classnetTermPattern=/(20\d{2})\s*(?:학년도|년)?\s*(?:[1-6]\s*학년\s*)?([12])\s*학기/g;
-const classnetCaptureHeading=/(20\d{2})\s*(?:학년도|년)?\s*(?:[1-6]\s*학년\s*)?(?:([12])\s*학기|((?:하계|동계|여름|겨울)\s*계절\s*학기))/g;
+const classnetCaptureHeading=/(20\d{2})\s*(?:학년도|년)?\s*(?:[1-6Il]\s*학년\s*)?(?:([12])\s*학기|((?:하계|동계|여름|겨울)\s*계절\s*학기))/g;
 function validCaptureCredit(credit){return Number.isFinite(credit)&&credit>=.1&&credit<=12;}
 const classnetCategories={교필:'기초교양',교선:'교양(영역미확인)',일선:'일반선택',전기:'전공기초',전필:'전공필수',전선:'전공선택',M수학:'MSC 수학',M과학:'MSC 과학',M전산:'MSC 전산'};
 function classnetRows(text, rows) {
@@ -640,16 +640,16 @@ async function captureColumnBoundary(file,requireGap=false) {
   const {width,height}=canvas;
   const pixels=context.getImageData(0,0,width,height).data;
   const low=Math.floor(width*.30),high=Math.ceil(width*.70);
-  const samples=Math.ceil(height/3);
+  const yStart=Math.floor(height*.12),samples=Math.ceil((height-yStart)/3);
   const gaps=[];
   let start=null;
   for(let x=low;x<=high;x++){
     let ink=0;
-    if(x<high) for(let y=0;y<height;y+=3){
+    if(x<high) for(let y=yStart;y<height;y+=3){
       const p=(y*width+x)*4;
       if(pixels[p+3]>20 && Math.min(pixels[p],pixels[p+1],pixels[p+2])<247) ink++;
     }
-    if(x<high && ink/samples<.015) {
+    if(x<high && ink/samples<.025) {
       if(start===null) start=x;
     } else if(start!==null) {
       if(x-start>=Math.max(3,Math.ceil(width*.003))) gaps.push([start,x]);
@@ -699,7 +699,7 @@ async function classnetImageSections(file, half, boundary) {
       const i=(y*width+x)*4;
       const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
       const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-      if(mn>=195 && mx<=247 && mx-mn<=22 && b>=r-2) tinted++;
+      if(mn>=195 && mx<=249 && mx-mn<=22 && b>=r-2) tinted++;
       samples++;
     }
     if(samples && tinted/samples>=.7) {
@@ -709,7 +709,9 @@ async function classnetImageSections(file, half, boundary) {
       start=null;
     }
   }
-  if(!bands.length || bands.length>12 || bands.some(([top],i)=>i && top-bands[i-1][0]<width*.12)) return [];
+  const merged=[];
+  for(const b of bands){if(!merged.length||b[0]-merged.at(-1)[0]>=width*.12)merged.push(b);}
+  if(!merged.length || merged.length>12) return [];
   const scale=Math.min(4,1400/width);
   function crop(top,bottom,caption=false,enhance=true) {
     const canvas=document.createElement('canvas');
@@ -724,11 +726,11 @@ async function classnetImageSections(file, half, boundary) {
     draw.drawImage(source,0,top,span,bottom-top,padding,padding,span*scale,(bottom-top)*scale);
     return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   }
-  return bands.map(([top,bottom],i)=>({
+  return merged.map(([top,bottom],i)=>({
     heading:()=>crop(top,bottom,true),
     headingContext:()=>crop(Math.max(0,top-2),Math.min(height,bottom+5),true,false),
-    table:()=>crop(top,bands[i+1]?.[0]||height),
-    fields:()=>classnetGridFields(source,pixels,bottom,bands[i+1]?.[0]||height)
+    table:()=>crop(top,merged[i+1]?.[0]||height),
+    fields:()=>classnetGridFields(source,pixels,bottom,merged[i+1]?.[0]||height)
   }));
 }
 
