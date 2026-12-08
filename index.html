@@ -953,7 +953,11 @@ function detectImport(text){
  if(typeof historicalSchoolRows==='function'){
   const seedTerms=detectedTerms.length?detectedTerms:[state.semester||'2026-2','2026-2','2026-1','2025-2','2025-1'];
   for(const t of [...new Set(seedTerms)])for(const row of historicalSchoolRows(t)){
-   if(!poolMap.has(row.courseId))poolMap.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1,required:row.category==='전공필수'});
+   if(!poolMap.has(row.courseId)){
+    const area=row.verifiedLiberalArea??-1;
+    const cat=typeof canonicalCategoryFor==='function'?canonicalCategoryFor(row.courseId,row.category,area,row.category==='전공필수'):(row.category==='교양선택'?'교양(영역미확인)':row.category);
+    poolMap.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,cat,area,required:row.category==='전공필수'});
+   }
   }
  }
  const pool=[...poolMap.values()];
@@ -1400,7 +1404,28 @@ stats=function(planned=false){const s=englishAwardBaseStats(planned),awards=reco
 if(!course('002559'))c('002559','예술과법',3,'교양(영역미확인)',-1);
 offer('002559',[1,2],'2026 교과과정책자 본문 46쪽 · 매학기');
 const curriculumMaster=new Map(courses.map(c=>[c.id,{...c}]));
-function hydrateRecordMetadata(){snapshotRecords();for(const r of state.records){const info=recordCourse(r);if(info&&!course(r.id))courses.push({...info,day:0,start:9,duration:2,prof:'담당교수 미확인'});}}
+const canonicalMscCats={'012102':'MSC 과학','012103':'MSC 과학','012105':'MSC 과학','012106':'MSC 과학','012108':'MSC 과학','012109':'MSC 과학','012112':'MSC 과학','012113':'MSC 과학','012114':'MSC 과학','012122':'MSC 과학','012123':'MSC 과학','012124':'MSC 과학','012125':'MSC 과학','012128':'MSC 과학','012201':'MSC 수학','012202':'MSC 수학','012203':'MSC 수학','012204':'MSC 수학','012205':'MSC 수학','012206':'MSC 수학','012207':'MSC 수학','012208':'MSC 수학','012212':'MSC 수학','012301':'MSC 전산','012305':'MSC 전산','012306':'MSC 전산','012308':'MSC 전산','012313':'MSC 전산','012316':'MSC 전산','012317':'MSC 전산','012318':'MSC 전산','012319':'MSC 전산','012320':'MSC 전산','101810':'MSC 전산','704834':'MSC 전산'};
+const seoulCommonLiberalCatalog={
+ '002036':{name:'현대사회와윤리',credit:3,area:0},'002173':{name:'언어의이해',credit:3,area:0,cyber:true},'002530':{name:'협상의기술',credit:3,area:0},'002551':{name:'논리와사고',credit:3,area:0},'002585':{name:'문학과창의적사고',credit:3,area:0},'002589':{name:'현대인의의사소통',credit:3,area:0},'002590':{name:'서양철학입문',credit:3,area:0},'002591':{name:'동양철학입문',credit:3,area:0},
+ '002019':{name:'인간관계론',credit:3,area:1,cyber:true},'002022':{name:'사회학의이해',credit:3,area:1},'002034':{name:'매스컴과현대사회',credit:3,area:1,cyber:true},'002177':{name:'마케팅의이해',credit:3,area:1},'002442':{name:'경제학입문',credit:3,area:1},'002529':{name:'인간심리의이해',credit:3,area:1,cyber:true},'002592':{name:'회계의이해',credit:3,area:1},
+ '002207':{name:'한국의문화유산',credit:3,area:2},'002540':{name:'문화인류학입문',credit:3,area:2},'002544':{name:'세계시민의식',credit:3,area:2},'002586':{name:'동양사의이해',credit:3,area:2},'002587':{name:'한국사의이해',credit:3,area:2},'002588':{name:'서양사의이해',credit:3,area:2},'002593':{name:'글로벌문화와리더십',credit:3,area:2},'002686':{name:'글로벌사회의이해',credit:3,area:2},
+ '002056':{name:'미술의이해',credit:3,area:3},'002059':{name:'현대생활과디자인',credit:3,area:3},'002163':{name:'대중예술의이해',credit:3,area:3},'002248':{name:'예술과건축',credit:3,area:3},'002257':{name:'조형예술과미학',credit:3,area:3},'002584':{name:'사진예술의이해',credit:3,area:3},'002595':{name:'디지털디자인입문',credit:3,area:3},'420101':{name:'시각과이미지',credit:3,area:3},
+ '002597':{name:'교양독일어(1)',credit:3,area:4},'002598':{name:'교양독일어(2)',credit:2,area:4},'002599':{name:'교양프랑스어(1)',credit:3,area:4},'002600':{name:'교양프랑스어(2)',credit:2,area:4},'002601':{name:'교양일본어(1)',credit:3,area:4},'002602':{name:'교양일본어(2)',credit:2,area:4},'002603':{name:'교양중국어(1)',credit:3,area:4},'002604':{name:'교양중국어(2)',credit:2,area:4},'002605':{name:'교양한문(1)',credit:3,area:4},'002606':{name:'교양한문(2)',credit:3,area:4},'002607':{name:'교양스페인어(1)',credit:3,area:4},'002608':{name:'교양스페인어(2)',credit:2,area:4},
+ '002129':{name:'정보사회와저작권',credit:3,area:5},'002543':{name:'현대사회와법',credit:3,area:5},'002558':{name:'지식재산과법',credit:3,area:5},'002559':{name:'예술과법',credit:3,area:5},'002560':{name:'인권과국가',credit:3,area:5},'002561':{name:'범죄와사회',credit:3,area:5},'002578':{name:'국제관계와법',credit:3,area:5},
+ '002044':{name:'화학과문명',credit:3,area:6,cyber:true},'002046':{name:'과학사',credit:3,area:6},'002048':{name:'현대문명과수학',credit:3,area:6},'002533':{name:'생물학탐구',credit:3,area:6,cyber:true},'002534':{name:'컴퓨터활용기초',credit:3,area:6,cyber:true},'002579':{name:'컴퓨터SW기초',credit:3,area:6},'002580':{name:'문제해결과SW프로그래밍',credit:3,area:6}
+};
+function canonicalCategoryFor(id,fallbackCat,area=-1,required=false){
+ if(required)return '전공필수';
+ if(canonicalMscCats[id])return canonicalMscCats[id];
+ const m=curriculumMaster.get(id);
+ const weak=!fallbackCat||['일선','일반선택','교양선택','교양(영역미확인)','분류미확인'].includes(fallbackCat);
+ if(m&&weak&&m.cat&&!['일선','일반선택','교양선택','교양(영역미확인)','분류미확인'].includes(m.cat))return m.cat;
+ const knownArea=area>=0?area:(seoulCommonLiberalCatalog[id]?.area??m?.area??-1);
+ if(knownArea>=0&&weak)return '영역교양';
+ if(fallbackCat==='일선')return '일반선택';
+ return fallbackCat||'교양(영역미확인)';
+}
+function hydrateRecordMetadata(){snapshotRecords();for(const r of state.records){if(r.courseSnapshot&&!isEnglishAwardRecord(r)){const s=r.courseSnapshot,m=curriculumMaster.get(r.id)||course(r.id),sc=seoulCommonLiberalCatalog[r.id];const area=s.area>=0?s.area:(sc?.area??m?.area??-1);const fixedCat=canonicalCategoryFor(r.id,s.cat,area,s.required);if(fixedCat!==s.cat||area!==s.area){r.courseSnapshot={...s,cat:fixedCat,area};}}const info=recordCourse(r);if(info&&!course(r.id))courses.push({...info,day:0,start:9,duration:2,prof:'담당교수 미확인'});}}
 function resolvedCollegeId(department){
  return state.profile?.collegeId||(typeof sejongProgrammes!=='undefined'&&sejongProgrammes.programmes?.find(p=>p.id===department)?.collegeId)||(department==='software'?'aid':null);
 }
@@ -1442,16 +1467,7 @@ function activateTermMetadata(){
   if(!byCourse.has(r.courseId))byCourse.set(r.courseId,[]);
   byCourse.get(r.courseId).push(r);
  }
- const seoulCommonLiberalCatalog={
-  '002036':{name:'현대사회와윤리',credit:3,area:0},'002173':{name:'언어의이해',credit:3,area:0,cyber:true},'002530':{name:'협상의기술',credit:3,area:0},'002551':{name:'논리와사고',credit:3,area:0},'002585':{name:'문학과창의적사고',credit:3,area:0},'002589':{name:'현대인의의사소통',credit:3,area:0},'002590':{name:'서양철학입문',credit:3,area:0},'002591':{name:'동양철학입문',credit:3,area:0},
-  '002019':{name:'인간관계론',credit:3,area:1,cyber:true},'002022':{name:'사회학의이해',credit:3,area:1},'002034':{name:'매스컴과현대사회',credit:3,area:1,cyber:true},'002177':{name:'마케팅의이해',credit:3,area:1},'002442':{name:'경제학입문',credit:3,area:1},'002529':{name:'인간심리의이해',credit:3,area:1,cyber:true},'002592':{name:'회계의이해',credit:3,area:1},
-  '002207':{name:'한국의문화유산',credit:3,area:2},'002540':{name:'문화인류학입문',credit:3,area:2},'002544':{name:'세계시민의식',credit:3,area:2},'002586':{name:'동양사의이해',credit:3,area:2},'002587':{name:'한국사의이해',credit:3,area:2},'002588':{name:'서양사의이해',credit:3,area:2},'002593':{name:'글로벌문화와리더십',credit:3,area:2},'002686':{name:'글로벌사회의이해',credit:3,area:2},
-  '002056':{name:'미술의이해',credit:3,area:3},'002059':{name:'현대생활과디자인',credit:3,area:3},'002163':{name:'대중예술의이해',credit:3,area:3},'002248':{name:'예술과건축',credit:3,area:3},'002257':{name:'조형예술과미학',credit:3,area:3},'002584':{name:'사진예술의이해',credit:3,area:3},'002595':{name:'디지털디자인입문',credit:3,area:3},'420101':{name:'시각과이미지',credit:3,area:3},
-  '002597':{name:'교양독일어(1)',credit:3,area:4},'002598':{name:'교양독일어(2)',credit:2,area:4},'002599':{name:'교양프랑스어(1)',credit:3,area:4},'002600':{name:'교양프랑스어(2)',credit:2,area:4},'002601':{name:'교양일본어(1)',credit:3,area:4},'002602':{name:'교양일본어(2)',credit:2,area:4},'002603':{name:'교양중국어(1)',credit:3,area:4},'002604':{name:'교양중국어(2)',credit:2,area:4},'002605':{name:'교양한문(1)',credit:3,area:4},'002606':{name:'교양한문(2)',credit:3,area:4},'002607':{name:'교양스페인어(1)',credit:3,area:4},'002608':{name:'교양스페인어(2)',credit:2,area:4},
-  '002129':{name:'정보사회와저작권',credit:3,area:5},'002543':{name:'현대사회와법',credit:3,area:5},'002558':{name:'지식재산과법',credit:3,area:5},'002559':{name:'예술과법',credit:3,area:5},'002560':{name:'인권과국가',credit:3,area:5},'002561':{name:'범죄와사회',credit:3,area:5},'002578':{name:'국제관계와법',credit:3,area:5},
-  '002044':{name:'화학과문명',credit:3,area:6,cyber:true},'002046':{name:'과학사',credit:3,area:6},'002048':{name:'현대문명과수학',credit:3,area:6},'002533':{name:'생물학탐구',credit:3,area:6,cyber:true},'002534':{name:'컴퓨터활용기초',credit:3,area:6,cyber:true},'002579':{name:'컴퓨터SW기초',credit:3,area:6},'002580':{name:'문제해결과SW프로그래밍',credit:3,area:6}
- };
- for(const [courseId,secRows] of byCourse){
+  for(const [courseId,secRows] of byCourse){
   const r=secRows.find(x=>x.meetings?.length)||secRows[0];
   const isReq=secRows.some(x=>x.category==='전공필수')||reqIds.has(courseId);
   const areaRow=secRows.find(x=>x.verifiedLiberalArea!=null&&x.verifiedLiberalArea>=0);
@@ -1461,13 +1477,14 @@ function activateTermMetadata(){
   const schedList=(r.meetings||[]).map(mt=>`${days[mt.day]} ${clockText(mt.start)}–${clockText(mt.end)}${mt.room?' '+mt.room:''}`).join(', ');
   const actualSchedule=allCyber?'사이버강의':(secRows.length>1?(schedList?`${secRows.length}개 분반 · ${schedList} 등`:`${secRows.length}개 분반 개설`):(schedList?`${r.section}분반 · ${schedList}${r.professor?' · '+r.professor:''}`:'시간 미지정'));
   let target=course(courseId);
+  const resolvedCat=canonicalCategoryFor(courseId,r.category||target?.cat,areaVal,isReq);
   if(!target){
-   c(courseId,r.name.split(/ \([A-Z]/)[0],r.credit,isReq?'전공필수':(r.category||'교양선택'),areaVal,isReq,m?m.day:0,m?m.start:9,m?Math.max(1,Math.round(m.end-m.start)):2);
+   c(courseId,r.name.split(/ \([A-Z]/)[0],r.credit,resolvedCat,areaVal,isReq,m?m.day:0,m?m.start:9,m?Math.max(1,Math.round(m.end-m.start)):2);
    target=course(courseId);
    target.dynamicDept=true;
   }
   Object.assign(target,{
-   name:r.name.split(/ \([A-Z]/)[0],credit:r.credit,cat:isReq?'전공필수':(r.category||target.cat||'교양선택'),
+   name:r.name.split(/ \([A-Z]/)[0],credit:r.credit,cat:resolvedCat,
    required:isReq,swOnly:false,cyber:allCyber,offeredInTerm:true,sectionCount:secRows.length,actualSchedule,
    day:m?m.day:target.day,start:m?m.start:target.start,duration:m?Math.max(1,Math.round(m.end-m.start)):target.duration
   });
@@ -5896,8 +5913,11 @@ function etaCourse(text,term) {
     const rows=historicalSchoolRows(t);
     if(!rows.length) continue;
     for(const row of rows){
-      if(!pool.has(row.courseId)) pool.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,
-        cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1});
+      if(!pool.has(row.courseId)){
+        const area=row.verifiedLiberalArea??-1;
+        const cat=typeof canonicalCategoryFor==='function'?canonicalCategoryFor(row.courseId,row.category,area,row.category==='전공필수'):(row.category==='교양선택'?'교양(영역미확인)':row.category);
+        pool.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,cat,area});
+      }
     }
     if(t===lookupTerm && term && rows.length) break;
   }
