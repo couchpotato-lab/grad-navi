@@ -147,8 +147,26 @@ const legacyCourses=[["004004","대학생활세미나",1,"기초교양",-1],["00
 for(const row of legacyCourses)if(['007006','007007'].includes(row[0]))row[1]=row[0]==='007006'?'전공영어(1)':'전공영어(2)';
 legacyCourses.push(['002177','마케팅의이해',3,'영역교양',1],['002556','전공탐색',1,'교양(영역미확인)',-1],['002618','빅데이터의이해',3,'교양(영역미확인)',-1],['002163','대중예술의이해',3,'영역교양',3],['007008','전공영어(3)',1,'일반선택',-1]);
 for(const row of legacyCourses)if(!importedCourses.some(c=>c[0]===row[0]))importedCourses.push(row);
-</script><script>// 사용자 제공 학과 설계학점 현황표 기준. 수강 당시 배점/선후수 규정 최종 확인 필요.
+</script><script>// 과학기술대학 공학인증 전공주제 설계학점 현황표(2025.09.09.) 기준. 수강 당시 배점/선후수 규정 최종 확인 필요.
+const departmentDesignMin={electrical:12,software:12,'architectural-engineering':12,mechanical:12,ship:9,bio:12,nano:9};
+function designMinCredits(dept='software'){return departmentDesignMin[dept]??12;}
 const departmentDesignRules={
+ electrical:{
+  '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
+  '701716':{name:'디지털신호처리',credit:3,design:1,kind:'요소설계'},
+  '703624':{name:'임베디드시스템설계',credit:3,design:1,kind:'요소설계'},
+  '701718':{name:'집적회로',credit:3,design:1,kind:'요소설계'},
+  '701719':{name:'초고주파공학',credit:3,design:1,kind:'요소설계'},
+  '703720':{name:'전기기기제어및설계',credit:3,design:1,kind:'요소설계'},
+  '703723':{name:'인공지능시스템',credit:3,design:1,kind:'요소설계'},
+  '703724':{name:'로봇제어시스템',credit:3,design:1,kind:'요소설계'},
+  '703721':{name:'전기설비설계',credit:3,design:1,kind:'요소설계'},
+  '703831':{name:'아날로그회로응용',credit:3,design:1,kind:'요소설계'},
+  '701822':{name:'시스템반도체설계',credit:3,design:1,kind:'요소설계'},
+  '703830':{name:'센서응용',credit:3,design:1,kind:'요소설계'},
+  '703725':{name:'전자전기종합설계1',credit:3,design:3,kind:'종합설계'},
+  '703835':{name:'전자전기종합설계2',credit:3,design:3,kind:'종합설계'}
+ },
  software:{
   '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
   '704828':{name:'디자인패턴프로그래밍및실습',credit:3,design:2,kind:'요소설계'},
@@ -163,6 +181,42 @@ const departmentDesignRules={
   '704711':{name:'종합설계(1)',credit:3,design:3,kind:'종합설계'},
   '704814':{name:'종합설계(2)',credit:3,design:3,kind:'종합설계'}
  },
+ 'architectural-engineering':{
+  '710230':{name:'건축기초드로잉',credit:3,design:3,kind:'기초설계'},
+  '710231':{name:'크리에이티브디자인',credit:2,design:2,kind:'기초설계'},
+  '014312':{name:'건축설계(1)',credit:3,design:3,kind:'요소설계'},
+  '710825':{name:'친환경건축설계',credit:3,design:3,kind:'요소설계'},
+  '710716':{name:'종합설계스튜디오(1)',credit:5,design:5,kind:'종합설계'},
+  '710817':{name:'종합설계스튜디오(2)',credit:5,design:5,kind:'종합설계'}
+ },
+ mechanical:{
+  '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
+  '720836':{name:'기계설계학 및 응용',credit:3,design:1,kind:'요소설계'},
+  '720415':{name:'CAD',credit:3,design:1,kind:'요소설계'},
+  '720616':{name:'전산응용역학',credit:3,design:1,kind:'요소설계'},
+  '720622':{name:'기계구조역학',credit:3,design:1,kind:'요소설계'},
+  '720626':{name:'기계시스템설계',credit:3,design:3,kind:'요소설계'},
+  '720724':{name:'컴퓨터응용기계공학',credit:3,design:1,kind:'요소설계'},
+  '720729':{name:'NCS응용기계설계',credit:3,design:1,kind:'요소설계'},
+  '720726':{name:'기계공학종합설계(1)',credit:5,design:5,kind:'종합설계'},
+  '720824':{name:'기계공학종합설계(2)',credit:3,design:3,kind:'종합설계'}
+ },
+ ship:{
+  '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
+  '723518':{name:'유체저항및선형설계',credit:3,design:1,kind:'요소설계'},
+  '723523':{name:'조선해양창의설계',credit:2,design:1,kind:'요소설계'},
+  '723615':{name:'추진시스템설계',credit:3,design:1,kind:'요소설계'},
+  '723617':{name:'기본선박설계',credit:3,design:1,kind:'요소설계'},
+  '723833':{name:'전산구조해석',credit:3,design:1,kind:'요소설계'},
+  '723835':{name:'해양구조물설계',credit:3,design:1,kind:'요소설계'},
+  '723839':{name:'해양플랜트FEED',credit:3,design:1,kind:'요소설계'},
+  '723837':{name:'특수선설계',credit:3,design:1,kind:'요소설계'},
+  '723836':{name:'선박해양의장설계',credit:3,design:1,kind:'요소설계'},
+  '723717':{name:'선박건조공정관리',credit:3,design:1,kind:'요소설계'},
+  '723611':{name:'부유체운동학',credit:3,design:1,kind:'요소설계'},
+  '723838':{name:'구조진동론',credit:3,design:1,kind:'요소설계'},
+  '723834':{name:'선박종합설계',credit:3,design:1,kind:'종합설계'}
+ },
  bio:{
   '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
   '730413':{name:'유체역학',credit:3,design:1,kind:'요소설계'},
@@ -172,12 +226,22 @@ const departmentDesignRules={
   '730620':{name:'분리공정',credit:3,design:1,kind:'요소설계'},
   '730726':{name:'창의종합설계',credit:4,design:3,kind:'종합설계'},
   '730826':{name:'종합설계',credit:4,design:3,kind:'종합설계'}
+ },
+ nano:{
+  '725843':{name:'창의적공학설계입문',credit:2,design:2,kind:'기초설계'},
+  '014112':{name:'재료과학(1)',credit:3,design:1,kind:'요소설계'},
+  '014311':{name:'재료공학실험(1)',credit:3,design:1,kind:'요소설계'},
+  '727826':{name:'구조재료실험',credit:3,design:1,kind:'요소설계'},
+  '727827':{name:'재료공정실험',credit:3,design:1,kind:'요소설계'},
+  '725717':{name:'전공종합설계(1)',credit:3,design:3,kind:'종합설계'},
+  '725815':{name:'전공종합설계(2)',credit:3,design:3,kind:'종합설계'}
  }
 };
 const designRules={...departmentDesignRules.software};
 function syncDesignRules(dept='software'){
  for(const k of Object.keys(designRules))delete designRules[k];
  Object.assign(designRules,departmentDesignRules[dept]||{});
+ if(typeof c==='function'&&typeof courses!=='undefined'){Object.entries(designRules).forEach(([id,r])=>{if(!courses.some(x=>x.id===id))c(id,r.name,r.credit,['704814','704826','704612','703725','703835','710230','014312','710825','720836','720626','720824','723834','730715','730620','725815'].includes(id)?'전공필수':'전공선택');});}
 }
 </script><script>// Record identity is one course attempt per semester; old records need no destructive migration.
 function attemptKey(r){return r.id+'@'+r.semester;}
@@ -237,7 +301,7 @@ function removeSeasonalTerm(term){
  save();
  toast(`${typeof formatTermLabel==='function'?formatTermLabel(term):term}를 삭제했어요.`);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.openSeasonal){openSeasonalTermModal();return;}if(b.dataset.removeSeasonal){const term=b.dataset.removeSeasonal,cnt=(state.records||[]).filter(r=>r.semester===term).length;if(cnt>0){modal(`<h2>계절학기 삭제</h2><p>${esc(typeof formatTermLabel==='function'?formatTermLabel(term):term)}에 등록된 <b>${cnt}개 과목</b>도 함께 삭제할까요?</p><div style="display:flex;gap:8px;margin-top:14px"><button class="primary" data-confirm-remove-seasonal="${esc(term)}">삭제하기</button><button type="button" onclick="$('#modal').close()">취소</button></div>`);return;}removeSeasonalTerm(term);return;}if(b.dataset.confirmRemoveSeasonal){removeSeasonalTerm(b.dataset.confirmRemoveSeasonal);return;}if(b.dataset.confirmSeasonal){const term=`${$('#seasonal-year').value}-${$('#seasonal-kind').value}`;state.addedSeasonalTerms=[...new Set([...(state.addedSeasonalTerms||[]),term])];state.semester=term;$('#modal').close();save();toast(`${typeof formatTermLabel==='function'?formatTermLabel(term):term}를 열었어요. 과목 탐색이나 시간표에서 과목을 추가해 보세요.`);return;}if(b.dataset.view){view=b.dataset.view;render()}if(b.dataset.filter){filter=b.dataset.filter;query='';view='courses';render()}if(b.dataset.area!==undefined){filter=areas[Number(b.dataset.area)];query='';view='courses';render()}if(b.dataset.add){const c=course(b.dataset.add);if(registeredCourse(c.id)){toast('이미 등록한 과목이에요.');return}const conflict=state.records.filter(r=>r.status==='planned'&&r.semester===state.semester).map(r=>recordCourse(r)).find(x=>x&&x.day===c.day&&x.start<c.start+c.duration&&c.start<x.start+x.duration);if(conflict){toast(`시간 중복: ${conflict.name} (예시 시간 기준)`);return}state.records.push({id:c.id,semester:state.semester,status:'planned',grade:null});save();toast('시간표에 담았어요. 예상 학점이 업데이트됐어요.')}if(b.dataset.complete){const c=course(b.dataset.complete);modal(`<h2>이수 과목 등록</h2><p>${c.name} · ${c.credit}학점</p><label>이수 학기 <input id="completed-term" type="text" value="2025-2" placeholder="2025-2, 2025-S, 2025-W" pattern="20[0-9]{2}-(?:[12]|[SW])"></label><p class="sub">통과(P)로 등록합니다. 내 수강 이력에서 성적을 수정할 수 있어요.</p><button class="primary" data-confirm-complete="${c.id}">이수 완료로 저장</button>`)}if(b.dataset.confirmComplete){const term=$('#completed-term').value.trim().toUpperCase();if(!/^20\d{2}-(?:[12]|[SW])$/.test(term)){toast('학기는 2025-2, 2025-S(하계), 2025-W(동계) 형식으로 입력해 주세요.');return}if(state.records.some(r=>r.id===b.dataset.confirmComplete&&r.semester===term))return toast('같은 학기에 이미 등록한 과목이에요.');state.records.push({id:b.dataset.confirmComplete,semester:term,status:'completed',grade:'P'});$('#modal').close();save();toast('이수 내역을 저장했어요.')}if(b.dataset.remove){const target=findAttempt(b.dataset.remove);state.records=state.records.filter(r=>r!==target);save();toast('과목을 삭제했어요.')}if(b.dataset.detail){const dept=state.profile?.departmentId||'software',r=state.records.find(x=>x.id===b.dataset.detail&&x.semester===state.semester)||state.records.find(x=>x.id===b.dataset.detail);const c=course(b.dataset.detail)||(r&&recordCourse(r));if(!c)return;modal(`<span class="pill">${esc(c.cat||'교양')}</span><h2>${esc(c.name)}</h2><p>${c.id} · ${c.credit}학점</p>${designRules[c.id]?`<p>설계 인정: <b>${designRules[c.id].design}학점 (${designRules[c.id].kind})</b><br><span class="sub">첨부 현황표 기준 · 수강 당시 배점과 선수 이수 확인 필요</span></p>`:''}<p>졸업 학점 분류: ${esc(c.cat||'교양')}${c.area!=null&&c.area>=0&&areas[c.area]?`<br>드래곤볼 인정 영역: ${areas[c.area]}`:''}${c.required?'<br>선택한 학과의 전공필수':''}</p><p class="sub">근거: 2026 교과과정책자(안). 학과 내규와 수강 연도에 따른 대체 인정은 확인이 필요합니다.</p><p class="warning">시간표의 캡처 반영 강좌는 해당 학기 기록입니다. 과목 탐색의 강좌 시간은 학교 공식 시간표 기준이며, 수강신청 전 최신 변경 여부를 확인해 주세요.</p>${dept==='software'&&['002579','002580'].includes(c.id)?'<p>2022학번 이후 소프트웨어융합학과는 이 과목을 MSC 전산으로 인정하지 않습니다.</p>':''}`)}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.openSeasonal){openSeasonalTermModal();return;}if(b.dataset.removeSeasonal){const term=b.dataset.removeSeasonal,cnt=(state.records||[]).filter(r=>r.semester===term).length;if(cnt>0){modal(`<h2>계절학기 삭제</h2><p>${esc(typeof formatTermLabel==='function'?formatTermLabel(term):term)}에 등록된 <b>${cnt}개 과목</b>도 함께 삭제할까요?</p><div style="display:flex;gap:8px;margin-top:14px"><button class="primary" data-confirm-remove-seasonal="${esc(term)}">삭제하기</button><button type="button" onclick="$('#modal').close()">취소</button></div>`);return;}removeSeasonalTerm(term);return;}if(b.dataset.confirmRemoveSeasonal){removeSeasonalTerm(b.dataset.confirmRemoveSeasonal);return;}if(b.dataset.confirmSeasonal){const term=`${$('#seasonal-year').value}-${$('#seasonal-kind').value}`;state.addedSeasonalTerms=[...new Set([...(state.addedSeasonalTerms||[]),term])];state.semester=term;$('#modal').close();save();toast(`${typeof formatTermLabel==='function'?formatTermLabel(term):term}를 열었어요. 과목 탐색이나 시간표에서 과목을 추가해 보세요.`);return;}if(b.dataset.view){view=b.dataset.view;render()}if(b.dataset.filter){filter=b.dataset.filter;query='';view='courses';render()}if(b.dataset.area!==undefined){filter=areas[Number(b.dataset.area)];query='';view='courses';render()}if(b.dataset.add){const c=course(b.dataset.add);if(registeredCourse(c.id)){toast('이미 등록한 과목이에요.');return}const conflict=state.records.filter(r=>r.status==='planned'&&r.semester===state.semester).map(r=>recordCourse(r)).find(x=>x&&x.day===c.day&&x.start<c.start+c.duration&&c.start<x.start+x.duration);if(conflict){toast(`시간 중복: ${conflict.name} (예시 시간 기준)`);return}state.records.push({id:c.id,semester:state.semester,status:'planned',grade:null});save();toast('시간표에 담았어요. 예상 학점이 업데이트됐어요.')}if(b.dataset.complete){const c=course(b.dataset.complete);modal(`<h2>이수 과목 등록</h2><p>${c.name} · ${c.credit}학점</p><label>이수 학기 <input id="completed-term" type="text" value="2025-2" placeholder="2025-2, 2025-S, 2025-W" pattern="20[0-9]{2}-(?:[12]|[SW])"></label><p class="sub">통과(P)로 등록합니다. 내 수강 이력에서 성적을 수정할 수 있어요.</p><button class="primary" data-confirm-complete="${c.id}">이수 완료로 저장</button>`)}if(b.dataset.confirmComplete){const term=$('#completed-term').value.trim().toUpperCase();if(!/^20\d{2}-(?:[12]|[SW])$/.test(term)){toast('학기는 2025-2, 2025-S(하계), 2025-W(동계) 형식으로 입력해 주세요.');return}if(state.records.some(r=>r.id===b.dataset.confirmComplete&&r.semester===term))return toast('같은 학기에 이미 등록한 과목이에요.');state.records.push({id:b.dataset.confirmComplete,semester:term,status:'completed',grade:'P'});$('#modal').close();save();toast('이수 내역을 저장했어요.')}if(b.dataset.remove){const target=findAttempt(b.dataset.remove);state.records=state.records.filter(r=>r!==target);save();toast('과목을 삭제했어요.')}if(b.dataset.detail){const dept=state.profile?.departmentId||'software',r=state.records.find(x=>x.id===b.dataset.detail&&x.semester===state.semester)||state.records.find(x=>x.id===b.dataset.detail);const c=course(b.dataset.detail)||(r&&recordCourse(r));if(!c)return;modal(`<span class="pill">${esc(c.cat||'교양')}</span><h2>${esc(c.name)}</h2><p>${c.id} · ${c.credit}학점</p>${designRules[c.id]?`<p>설계 인정: <b>${designRules[c.id].design}학점 (${designRules[c.id].kind})</b><br><span class="sub">첨부 현황표 기준 · 수강 당시 배점과 선수 이수 확인 필요</span></p>`:''}<p>졸업 학점 분류: ${esc(c.cat||'교양')}${c.area!=null&&c.area>=0&&areas[c.area]?`<br>드래곤볼 인정 영역: ${areas[c.area]}`:''}${c.required?'<br>선택한 학과의 전공필수':''}</p><p class="sub">근거: 2026 교과과정책자(안). 학과 내규와 수강 연도에 따른 대체 인정은 확인이 필요합니다.</p><p class="warning">시간표의 캡처 반영 강좌는 해당 학기 기록입니다. 과목 탐색의 강좌 시간은 학교 공식 시간표 기준이며, 수강신청 전 최신 변경 여부를 확인해 주세요.</p>${dept==='software'&&['002579','002580'].includes(c.id)?'<p>2022학번 이후 소프트웨어융합학과는 이 과목을 MSC 전산으로 인정하지 않습니다.</p>':''}${(typeof activeRuleGroup==='function'&&activeRuleGroup().key==='공학인증')&&((c.cyber&&(c.cat?.startsWith('MSC')||c.cat?.includes('교양')))||(c.cat?.startsWith('MSC')&&c.name?.includes('유기화학')))?'<p class="warning">사이버강좌(MSC 유기화학 포함)는 공학인증 심화과정의 기본소양 및 MSC 이수학점으로 인정되지 않습니다.</p>':''}`)}});
 document.addEventListener('change',e=>{if(e.target.id==='semester'){if(e.target.value==='__add_seasonal__'){e.target.value=state.semester;openSeasonalTermModal();return;}state.semester=e.target.value;save()}if(e.target.id==='category'){filter=e.target.value;render()}if(e.target.dataset.grade){const r=state.records.find(r=>r.id===e.target.dataset.grade);r.status=e.target.value==='예정'?'planned':'completed';r.grade=e.target.value==='예정'?null:e.target.value;save()}});
 let composingSearch=null;
 function updateCourseSearch(input){
@@ -316,9 +380,10 @@ function designStats(planned=false){
  const unique=latestAttempts(rs).filter(r=>designRules[r.id]);
  const accepted=unique;
  const total=accepted.reduce((n,r)=>n+designRules[r.id].design,0);
- return {total,remaining:Math.max(0,12-total),basic:accepted.some(r=>r.id==='725843'),capstone:accepted.some(r=>designRules[r.id].kind==='종합설계'),accepted,blocked:unique.filter(r=>!accepted.includes(r))};
+ const target=typeof designMinCredits==='function'?designMinCredits(state.profile?.departmentId||'software'):12;
+ return {total,target,remaining:Math.max(0,target-total),basic:accepted.some(r=>designRules[r.id].kind==='기초설계'||r.id==='725843'),capstone:accepted.some(r=>designRules[r.id].kind==='종합설계'),accepted,blocked:unique.filter(r=>!accepted.includes(r))};
 }
-function designPanel(){const s=designStats(),p=designStats(true);return `<section class="card"><div class="row"><div><h2>설계학점 · 12학점 이상</h2><p class="sub">기초설계와 종합설계 포함 · 총 졸업학점에 추가로 더하지 않아요</p></div><button class="link" data-filter="설계">설계 과목 찾기 ↗</button></div><div class="big">${s.total}<small> / 12 설계학점</small></div><div class="bar"><i style="width:${Math.min(100,s.total/12*100)}%"></i><em style="width:${Math.max(0,Math.min(12,p.total)-Math.min(12,s.total))/12*100}%"></em></div><div class="row"><p class="sub">현재 ${s.remaining}학점 부족 · 수강 중/예정 이수 후 ${p.total}학점</p><span class="pill">${s.total>=12&&s.basic&&s.capstone?'학점·유형 기준 충족':'추가 이수 필요'}</span></div><div class="metrics"><div class="sub">기초설계<b>${s.basic?'이수':'미이수'}</b></div><div class="sub">종합설계<b>${s.capstone?'이수':p.capstone?'이수 예정':'미이수'}</b></div><div class="sub">예정 이수 후 잔여<b>${p.remaining}학점</b></div></div><div class="table-wrap"><table><thead><tr><th>과목</th><th>과목 학점</th><th>설계학점</th><th>구분</th><th>나의 상태</th></tr></thead><tbody>${Object.entries(designRules).sort(([a],[b])=>{const rank=id=>s.accepted.some(x=>x.id===id)?0:p.accepted.some(x=>x.id===id)?1:2;return rank(a)-rank(b);}).map(([id,r])=>{const record=state.records.find(x=>x.id===id),included=s.accepted.some(x=>x.id===id),expected=p.accepted.some(x=>x.id===id);return `<tr><td><button class="link" data-detail="${id}">${r.name}</button></td><td>${r.credit}</td><td><b>${r.design}</b></td><td>${r.kind}</td><td>${included?'이수':record?.grade==='F'?'미취득(F)':expected?'이수 예정':record?'이수 상태 확인':'미이수'}</td></tr>`}).join('')}</tbody></table></div><p class="sources">근거: 사용자 제공 학과 설계학점 현황표 · <a href="https://software.hongik.ac.kr/home/templates/curriculum/courses" target="_blank" rel="noopener">학과 설계/대체 교과목 ↗</a><br>현황표 배점 기준 추정치입니다. 수강 순서와 관계없이 합산합니다. 수강 당시 설계 배점은 학과 자료로 최종 확인해 주세요.</p></section>`;}
+function designPanel(){const s=designStats(),p=designStats(true),target=s.target||12;return `<section class="card"><div class="row"><div><h2>설계학점 · ${target}학점 이상</h2><p class="sub">기초설계와 종합설계 포함 · 총 졸업학점에 추가로 더하지 않아요</p></div><button class="link" data-filter="설계">설계 과목 찾기 ↗</button></div><div class="big">${s.total}<small> / ${target} 설계학점</small></div><div class="bar"><i style="width:${Math.min(100,s.total/target*100)}%"></i><em style="width:${Math.max(0,Math.min(target,p.total)-Math.min(target,s.total))/target*100}%"></em></div><div class="row"><p class="sub">현재 ${s.remaining}학점 부족 · 수강 중/예정 이수 후 ${p.total}학점</p><span class="pill">${s.total>=target&&s.basic&&s.capstone?'학점·유형 기준 충족':'추가 이수 필요'}</span></div><div class="metrics"><div class="sub">기초설계<b>${s.basic?'이수':'미이수'}</b></div><div class="sub">종합설계<b>${s.capstone?'이수':p.capstone?'이수 예정':'미이수'}</b></div><div class="sub">예정 이수 후 잔여<b>${s.remaining===0&&p.remaining===0?0:p.remaining}학점</b></div></div><div class="table-wrap"><table><thead><tr><th>과목</th><th>과목 학점</th><th>설계학점</th><th>구분</th><th>나의 상태</th></tr></thead><tbody>${Object.entries(designRules).sort(([a],[b])=>{const rank=id=>s.accepted.some(x=>x.id===id)?0:p.accepted.some(x=>x.id===id)?1:2;return rank(a)-rank(b);}).map(([id,r])=>{const record=state.records.find(x=>x.id===id),included=s.accepted.some(x=>x.id===id),expected=p.accepted.some(x=>x.id===id);return `<tr><td><button class="link" data-detail="${id}">${r.name}</button></td><td>${r.credit}</td><td><b>${r.design}</b></td><td>${r.kind}</td><td>${included?'이수':record?.grade==='F'?'미취득(F)':expected?'이수 예정':record?'이수 상태 확인':'미이수'}</td></tr>`}).join('')}</tbody></table></div><p class="sources">근거: 과학기술대학 공학인증 전공주제 설계학점 현황표 (2025.09.09.)<br>현황표 배점 기준 추정치입니다. 수강 순서와 관계없이 합산합니다. 수강 당시 설계 배점은 학과 자료로 최종 확인해 주세요.</p></section>`;}
 
 $('#close-modal').onclick=()=>$('#modal').close();$('#help').onclick=()=>{const rg=typeof activeRuleGroup==='function'?activeRuleGroup():{programme:{name:'소프트웨어융합학과'},key:'공학인증',summary:'총 132 · 전공 54 · MSC 30 · 전문교양 23 · 교양 상한 40'};const yr=String(state.profile?.admissionYear||2024).slice(-2);modal(`<h2>홍익대 세종 · ${esc(rg.programme?.name||'소프트웨어융합학과')} ${yr}학번</h2><p>2026 교과과정책자(안)의 <b>${esc(rg.key)}</b> 기준을 적용합니다.</p><p>${esc(rg.summary||'')}</p><p>어학·SW인증·특성화교양·전공기초영어·졸업논문·세부 대체과목은 학과 내규 및 클래스넷 공식 집계와 함께 확인해 주세요. 예정 학점은 모든 계획 과목 통과를 가정합니다.</p><p class="sub">수강 내역은 이 브라우저에만 저장돼요. 다른 기기로 옮길 때는 상단 '내 기록 내보내기'를 이용해 주세요.</p>`);};render();
 </script><script>// 사용자 제공 클래스넷 졸업요건 조회. 2026-1 종료 기준, 2026-2 미포함.
@@ -356,9 +421,9 @@ function historyTermSummary(rs){
  const sum=(predicate,sup)=>rs.filter(r=>!sup.has(attemptKey(r))&&predicate(r)&&r.grade!=='F').reduce((n,r)=>n+(recordCourse(r)?.credit||0),0),s=stats(),d=designStats(),p=designStats(true),g=gradeAverage(rs),m=gradeAverage(rs,true);
  const eng=typeof englishBonusByTerm==='function'?englishBonusByTerm(state.records):{doneByTerm:{},planByTerm:{}};
  const engDoneTerm=all?0:(eng.doneByTerm[state.historySemester]||0),engPlanTerm=all?Object.values(eng.planByTerm).reduce((a,b)=>a+b,0):(eng.planByTerm[state.historySemester]||0);
- const rg=typeof activeRuleGroup==='function'?activeRuleGroup():{total:132,programme:{id:'software'}},totalNeed=rg.total||132,hasDesign=Object.keys(designRules).length>0;
+ const rg=typeof activeRuleGroup==='function'?activeRuleGroup():{total:132,programme:{id:'software'}},totalNeed=rg.total||132,hasDesign=Object.keys(designRules).length>0,minDesign=typeof designMinCredits==='function'?designMinCredits(rg.programme?.id||'software'):12;
  const designTerm=rs.filter(r=>!supersededDone.has(attemptKey(r))&&r.status==='completed'&&r.grade!=='F').reduce((n,r)=>n+(designRules[r.id]?.design||0),0);
- return `<div class="history-summary"><div class="metric-highlight"><small>${all?'졸업 인정 학점':'이 학기 이수 학점'}</small><b>${all?s.total:sum(r=>r.status==='completed',supersededDone)+engDoneTerm}<span> / ${all?totalNeed+'학점':'학기 목표 없음'}</span></b><small>${all?`졸업까지 ${Math.max(0,totalNeed-s.total)}학점 남음`:`재수강 이전 기록·F 제외${engDoneTerm?` · 영어 +${engDoneTerm}`:''}`}</small></div>${hasDesign?`<div class="metric-highlight"><small>${all?'설계 이수 현황':'이 학기 설계 이수'}</small><b>${all?d.total:designTerm}<span>${all?' / 12학점':'학점'}</span></b><small>${all?`잔여 ${d.remaining}학점 · 예정 포함 ${p.total}학점`:'수강 예정 제외 · 배점 기준'}</small></div>`:''}<div><small>이수 예정 과목</small><b>${sum(r=>r.status!=='completed',supersededPlan)+engPlanTerm}<span>학점</span></b><small>${rs.filter(r=>!supersededPlan.has(attemptKey(r))&&r.status!=='completed').length}과목${engPlanTerm?` · 영어 +${engPlanTerm}`:''}</small></div><div><small>등록 과목</small><b>${rs.length}<span>과목</span></b><small>${all?'전체 학기 합계':'선택 학기'}</small></div></div><div class="grade-summary">${[[g,'전체 평점'],[m,'전공 평점']].map(([a,label])=>`<div class="grade-card"><small>${label}</small><div><b>${a.value===null?'—':a.value.toFixed(2)}</b><span> / 4.50</span></div><p>${a.count}과목 · ${a.credits}학점 성적 입력${a.missing?` · 미입력 ${a.missing}과목`:''}</p></div>`).join('')}</div><p class="sub grade-note">재수강 과목은 마지막 수강 학기의 학점·성적만 반영되며, 이전 수강 기록은 이력에만 남고 학점·평점 계산에서 제외됩니다. F는 0점으로 평점에 포함됩니다.</p>`;
+ return `<div class="history-summary"><div class="metric-highlight"><small>${all?'졸업 인정 학점':'이 학기 이수 학점'}</small><b>${all?s.total:sum(r=>r.status==='completed',supersededDone)+engDoneTerm}<span> / ${all?totalNeed+'학점':'학기 목표 없음'}</span></b><small>${all?`졸업까지 ${Math.max(0,totalNeed-s.total)}학점 남음`:`재수강 이전 기록·F 제외${engDoneTerm?` · 영어 +${engDoneTerm}`:''}`}</small></div>${hasDesign?`<div class="metric-highlight"><small>${all?'설계 이수 현황':'이 학기 설계 이수'}</small><b>${all?d.total:designTerm}<span>${all?` / ${minDesign}학점`:'학점'}</span></b><small>${all?`잔여 ${d.remaining}학점 · 예정 포함 ${p.total}학점`:'수강 예정 제외 · 배점 기준'}</small></div>`:''}<div><small>이수 예정 과목</small><b>${sum(r=>r.status!=='completed',supersededPlan)+engPlanTerm}<span>학점</span></b><small>${rs.filter(r=>!supersededPlan.has(attemptKey(r))&&r.status!=='completed').length}과목${engPlanTerm?` · 영어 +${engPlanTerm}`:''}</small></div><div><small>등록 과목</small><b>${rs.length}<span>과목</span></b><small>${all?'전체 학기 합계':'선택 학기'}</small></div></div><div class="grade-summary">${[[g,'전체 평점'],[m,'전공 평점']].map(([a,label])=>`<div class="grade-card"><small>${label}</small><div><b>${a.value===null?'—':a.value.toFixed(2)}</b><span> / 4.50</span></div><p>${a.count}과목 · ${a.credits}학점 성적 입력${a.missing?` · 미입력 ${a.missing}과목`:''}</p></div>`).join('')}</div><p class="sub grade-note">재수강 과목은 마지막 수강 학기의 학점·성적만 반영되며, 이전 수강 기록은 이력에만 남고 학점·평점 계산에서 제외됩니다. F는 0점으로 평점에 포함됩니다.</p>`;
 }
 
 function historyTermTable(rs){const superseded=typeof supersededAttemptKeys==='function'?supersededAttemptKeys(state.records,true):new Set();return `<div class="table-wrap"><table><thead><tr><th>과목</th><th>이수구분</th><th>학점 / 설계</th><th>상태</th><th>성적</th><th>영어강의</th><th></th></tr></thead><tbody>${rs.filter(r=>!isEnglishAwardRecord(r)).map(r=>{const c=recordCourse(r),isOld=superseded.has(attemptKey(r));if(!c)return '<tr><td colspan="7">'+esc(r.id)+' · 과목 정보 미연결 (성적 '+esc(r.grade||'미입력')+')</td></tr>';const aidNonEligible=c.cat==='영역교양'&&typeof isDragonballEligibleRecord==='function'&&!isDragonballEligibleRecord(r);return `<tr style="${isOld?'opacity:.68':''}"><td><button class="link" data-detail="${c.id}">${esc(c.name)}</button><button class="link" data-retake="${esc(c.id)}">재수강 추가</button>${isOld?'<small class="candidate" style="display:block;color:#64748b">재수강 이전 기록 · 학점/성적 제외</small>':''}${c.id.startsWith('pending-')?'<small class="candidate">학수번호 확인 필요</small>':''}</td><td>${aidNonEligible?'교양선택<small class="muted"><br>사이버·서울캠(일반교양)</small>':`${c.cat}${c.area>=0?`<small class="muted"><br>${areas[c.area]}</small>`:''}`}</td><td>${c.credit}학점${designRules[c.id]?`<small class="design-label">설계 ${designRules[c.id].design}</small>`:''}</td><td><select data-status2="${attemptKey(r)}" aria-label="${c.name} 이수상태">${[['completed','이수 완료'],['planned','이수 예정']].map(([v,t])=>`<option value="${v}" ${r.status===v?'selected':''}>${t}</option>`).join('')}</select></td><td><select data-grade2="${attemptKey(r)}" aria-label="${c.name} 성적">${['미입력','P','A+','A0','B+','B0','C+','C0','D+','D0','F'].map(g=>`<option ${(r.grade||'미입력')===g?'selected':''}>${g}</option>`).join('')}</select></td><td><label class="english-check"><input type="checkbox" data-english="${attemptKey(r)}" ${isEnglishLecture(r)?'checked':''}>+1</label>${officialEnglishMatch(r)==='confirmed'&&r.englishOverride!==false?'<small class="candidate">공식 시간표 영어전용</small>':(officialEnglishMatch(r)==='candidate'||englishCandidates.includes(c.id))&&!isEnglishLecture(r)?'<small class="candidate">영어전용 분반 확인 필요</small>':''}</td><td><button data-remove="${attemptKey(r)}" aria-label="${c.name} 삭제">삭제</button></td></tr>`}).join('')}</tbody></table></div>`;}
@@ -500,7 +565,7 @@ function classnetRows(text, rows) {
   const lines=text.split(/\r?\n/);
   for (const [index,sourceLine] of lines.entries()) {
     const line=sourceLine.replace(/[｜|]/g,' ');
-    const match=line.match(/^\s*([0-9OIl]{6})(?:\s*-\s*\d{1,3})?\s+(.+?)\s+(교\s*[필선]|일\s*선|전\s*[기필선]|M\s*(?:수\s*학|과\s*학|전\s*산)|일\s*교\s*[1-5]|핵\s*교\s*[6-8])\s*([1-9Il]|1[0-2])(?:\s*[.,·]\s*([0-9]))?(?=\s|[A-DFP]|$)/i);
+    const match=line.match(/^\s*([0-9OIl]{6})(?:\s*-\s*\d{1,3})?\s+(.+?)\s+(교\s*[필선]|일\s*선|자\s*선|전\s*[기필선]|M\s*(?:수\s*학|과\s*학|전\s*산)|일\s*교\s*[1-7]|핵\s*교\s*[1-8])\s*([1-9Il]|1[0-2])(?:\s*[.,·]\s*([0-9]))?(?=\s|[A-DFP]|$)/i);
     if (!match) continue;
     const [,rawId,name,label,wholeCredit,fraction]=match;
     const id=rawId.replace(/O/gi,'0').replace(/[Il]/gi,'1');
@@ -616,8 +681,8 @@ async function captureBitmap(file, half=null, boundary=null) {
 
 async function classnetImageSections(file, half, boundary) {
   const bitmap=await createImageBitmap(file);
-  const left=half===1?boundary:0;
-  const width=half===0?boundary:bitmap.width-left;
+  const left=half===1&&boundary!=null?boundary:0;
+  const width=half===0&&boundary!=null?boundary:bitmap.width-left;
   const height=bitmap.height;
   const source=document.createElement('canvas');
   source.width=width;
@@ -633,7 +698,8 @@ async function classnetImageSections(file, half, boundary) {
     if(y<height) for(let x=Math.floor(width*.12);x<width*.94;x+=3){
       const i=(y*width+x)*4;
       const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
-      if(r>=218 && r<=246 && g-r>=1 && g-r<=8 && b-g>=1 && b-g<=8) tinted++;
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      if(mn>=195 && mx<=247 && mx-mn<=22 && b>=r-2) tinted++;
       samples++;
     }
     if(samples && tinted/samples>=.7) {
@@ -670,7 +736,7 @@ function classnetGridFields(source,pixels,top,bottom){
   const width=source.width;
   const border=(x,y)=>{
     const p=(y*width+x)*4,r=pixels[p],g=pixels[p+1],b=pixels[p+2];
-    return r>=165&&r<=236&&Math.max(r,g,b)-Math.min(r,g,b)<=3;
+    return r>=150&&r<=242&&Math.max(r,g,b)-Math.min(r,g,b)<=12;
   };
   const runs=(start,end,hit)=>{
     const found=[];
@@ -693,7 +759,7 @@ function classnetGridFields(source,pixels,top,bottom){
     for(let y=first;y<last;y++)if(border(x,y))count++;
     return count>=(last-first)*.76;
   });
-  if(vertical.length!==7)return null;
+  if(vertical.length<6||vertical.length>7)return null;
   const rows=horizontal.slice(1,-2).map((y,i)=>[y,horizontal[i+2]]);
   const cells=[0,3,4];
   function image(indices,columns=cells){
@@ -861,6 +927,13 @@ async function readClassnetColumn(worker,file,half,filename,preview,boundary) {
       if(candidates.length===1) match=candidates[0];
     }
     const detectedTerm=match?.[2]?match[1]+'-'+match[2]:(match?.[3]?match[1]+'-'+(/동계|겨울/.test(match[3])?'W':'S'):'');
+    for(const [fid,values] of fields){
+      if(batch.rows.some(r=>r.id===fid))continue;
+      const known=course(fid)||(detectedTerm&&typeof historicalSchoolRows==='function'?historicalSchoolRows(detectedTerm).find(x=>x.courseId===fid):null);
+      if(!known)continue;
+      const cat=known.category==='교양선택'?'교양(영역미확인)':(known.cat||known.category||'분류미확인');
+      batch.rows.push({id:fid,grade:values.grade||null,english:false,selected:true,matchKind:'exact',creditRead:'capture',courseSnapshot:courseSnapshot({id:fid,name:known.name.split(/ \([A-Z]/)[0],credit:values.credit,cat,area:known.area??Math.max(-1,known.verifiedLiberalArea??-1),required:cat==='전공필수'})});
+    }
     groups.push({
       ...batch,filename:filename+' · 표 '+(index+1),preview,multipleTerms:false,
       term:detectedTerm,
@@ -945,7 +1018,7 @@ const {data}=await worker.recognize(await captureBitmap(file).catch(()=>file));
 const eta=typeof readEtaCapture==='function'?await readEtaCapture(worker,file,data,preview).catch(()=>null):null;
 if(eta){importBatch.push(eta);return;}
 const mixed=data.text.split(/\r?\n/).filter(line=>[...line.matchAll(/(?:^|\s)\d{6}(?=\s|$)/g)].length>1).length>=3;
-const isClassnetTable=/학수\s*번호|이수\s*구분|클래스넷|졸업\s*요건/.test(data.text);
+const isClassnetTable=/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|교과목명|재수강|취득\s*학점|20\d{2}\s*학\s*년\s*도/.test(data.text)||/(?:^|\s)\d{6}(?=\s|$)/.test(data.text);
 const wantsSplit=Boolean($('#capture-two-columns')?.checked);
 const boundary=mixed||isClassnetTable?await captureColumnBoundary(file,!mixed&&!wantsSplit):null;
 if (boundary!==null) {
@@ -959,6 +1032,9 @@ if (boundary!==null) {
   const missing=fromFull.rows.filter(row=>!seen.has(row.id)).map(row=>({...row,selected:false}));
   importBatch.push(...columns);
   if (missing.length) importBatch.push({...fromFull,term:'',multipleTerms:true,rows:missing,filename:file.name+' · 추가 확인',preview});
+} else if (isClassnetTable) {
+  const single=await readClassnetColumn(worker,file,null,file.name,preview,null);
+  importBatch.push(...(single.some(g=>g.rows?.length)?single:captureReviewBatches(data.text,file.name,preview)));
 } else importBatch.push(...captureReviewBatches(data.text,file.name,preview));}
 function importAddOptions(b){
   const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0;
@@ -1246,7 +1322,7 @@ render=function(){cohortPreviousRender();if(!accountUser)return;const year=Numbe
 profileDialog=function(){const year=Number(state.profile?.admissionYear||2026);modal(`<h2>내 학적 정보</h2><p class="sub">홍익대학교 세종캠퍼스 소프트웨어융합학과 · 21~26학번 지원</p><div class="form-grid"><label>입학 학번<select id="profile-year" aria-label="입학 학번">${supportedCohorts.map(y=>`<option value="${y}" ${y===year?'selected':''}>${String(y).slice(-2)}학번 (${y}년 입학)</option>`).join('')}</select></label><label>현재 학년<select id="profile-level">${[1,2,3,4].map(y=>`<option ${y===Number(state.studentYear||state.profile?.year||1)?'selected':''}>${y}</option>`).join('')}</select></label></div><p class="sub">학번은 졸업 기준, 현재 학년은 과목 탐색 정렬에 사용합니다. 휴학·군복무 등을 고려해 학번으로 현재 학년을 자동 확정하지 않아요.</p><button class="primary" data-platform="profile-save">저장</button><p class="sources">21~26학번 공통 학점·교양 영역 요건은 확인되었습니다. 입학년도별 전필/대체 관계는 추가 검증 중이며 대시보드의 적용 기준에서 확인할 수 있어요.</p><hr><p class="sub">${esc(accountUser.email)}로 로그인 중 · 내 계정에 저장</p>`);};
 document.addEventListener('change',e=>{if(e.target.id==='profile-year'){const y=Number(e.target.value),hint=$('#profile-rule-hint');if(hint)hint.textContent=cohortRules[y]?'공통 요건 지원 학번입니다.':'지원 범위를 확인해 주세요.';}});
 render();
-</script><script>const sejongProgrammes={"version":"2026book-draft-2-sw2021","campus":"세종","source":"(20260211)2026 교과과정책자 합본(안)_f1.pdf","sourceStatus":"안(초안) · 학교 및 학과 최종 공지와 대조 필요","cohorts":[2021,2022,2023,2024,2025,2026],"colleges":[{"id":"aid","name":"AID융합과학기술대학 (구 과학기술대학)"},{"id":"business","name":"상경대학"},{"id":"design","name":"조형대학"},{"id":"game","name":"게임학부"},{"id":"advertising","name":"광고홍보학부"},{"id":"sports","name":"스포츠지도학과"}],"programmes":[{"id":"software","collegeId":"aid","name":"소프트웨어융합학과","ruleGroup":"공학인증","curriculumPages":"PDF 193–194 (A-6–7)","notes":"21~26학번 공학인증 공통 기준 지원. 21학번은 본문 6쪽 2019~2021 구간·46쪽 전문교양표 적용. 입학 당시 전필·대체 관계는 추가 검증.","active":true,"status":"supported-common-rules"},{"id":"electrical","collegeId":"aid","name":"전자전기융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 190–192 (A-3–5)","notes":"과학 2세트·학과 내규 확인","active":true,"status":"supported-common-rules"},{"id":"nano","collegeId":"aid","name":"나노반도체공학과","ruleGroup":"공학인증","curriculumPages":"PDF 195–196 (A-8–9)","notes":"구 나노신소재학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"architecture","collegeId":"aid","name":"건축공학부 건축디자인전공 (5년제)","ruleGroup":"건축5년","curriculumPages":"PDF 197–199 (A-10–12)","notes":"공학교육인증 공통 기준 적용 제외","active":true,"status":"supported-common-rules"},{"id":"architectural-engineering","collegeId":"aid","name":"건축공학부 건축공학전공 (4년제)","ruleGroup":"공학인증","curriculumPages":"PDF 200–201 (A-13–14)","notes":"","active":true,"status":"supported-common-rules"},{"id":"mechanical","collegeId":"aid","name":"AI기계융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 202–203 (A-15–16)","notes":"구 기계정보공학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"ship","collegeId":"aid","name":"조선해양모빌리티공학과","ruleGroup":"공학인증","curriculumPages":"PDF 204–205 (A-17–18)","notes":"구 조선해양공학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"bio","collegeId":"aid","name":"바이오화학융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 206–207 (A-19–20)","notes":"구 바이오화학공학과 · 화학공학 심화과정(공학인증) · 과학 4세트·설계 12학점·이수체계도 필수","active":true,"status":"supported-common-rules"},{"id":"management","collegeId":"business","name":"상경학부 글로벌경영전공","ruleGroup":"인문조형","curriculumPages":"PDF 209–211 (상-1–3)","notes":"","active":true,"status":"supported-common-rules"},{"id":"accounting","collegeId":"business","name":"상경학부 회계학전공","ruleGroup":"인문조형","curriculumPages":"PDF 212–213 (상-4–5)","notes":"","active":true,"status":"supported-common-rules"},{"id":"finance","collegeId":"business","name":"상경학부 금융보험학전공","ruleGroup":"인문조형","curriculumPages":"PDF 214–215 (상-6–7)","notes":"","active":true,"status":"supported-common-rules"},{"id":"convergence-design","collegeId":"design","name":"디자인컨버전스학부","ruleGroup":"인문조형","curriculumPages":"PDF 226–229 (조-1–4)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"animation","collegeId":"design","name":"영상ㆍ애니메이션학부","ruleGroup":"인문조형","curriculumPages":"PDF 230–231 (조-5–6)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"game-software","collegeId":"game","name":"게임소프트웨어전공","ruleGroup":"게임SW","curriculumPages":"PDF 235–236 (게-3–4)","notes":"22–23학번 및 인증과정 여부 별도 대조 필요","active":true,"status":"supported-common-rules"},{"id":"game-graphics","collegeId":"game","name":"게임그래픽디자인전공","ruleGroup":"인문조형","curriculumPages":"PDF 233–234 (게-1–2)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"advertising","collegeId":"advertising","name":"광고홍보학부","ruleGroup":"인문조형","curriculumPages":"PDF 218–219 (광-1–2)","notes":"","active":true,"status":"supported-common-rules"},{"id":"sports","collegeId":"sports","name":"스포츠지도학과","ruleGroup":"인문조형","curriculumPages":"PDF 221–223 (스-1–3)","notes":"구 산업스포츠학과 · 명칭 전환 확인","active":true,"status":"supported-common-rules"}],"ruleGroups":{"공학인증":{"source":"본문 6쪽 / PDF 8 · 2022학년도 입학생부터","summary":"총 132 · 전공 54 · MSC 30 · 전문교양 23(기초 6 포함) · 교양 상한 40 · 특성화 3 · 전공기초영어 2 · SW/DATA 9. 7영역 중 6(예술·제2외국어 포함). 설계 최소학점은 학과별 확인.","total":132,"major":54,"msc":30,"liberalCap":40,"design":null,"lib":23,"hasDesign":true},"인문조형":{"source":"본문 15쪽 / PDF 17 · 2022학년도 입학생부터","summary":"총 132 · 전공 50(전필 포함) · 교양필수 6 · 교양 상한 50 · 특성화 3 · SW/DATA 9 · 7영역 중 6(예술·제2외국어 포함) · 전공기초영어 I/II 중 한 과목 · 졸업논문. 조형·게임그래픽은 디자인씽킹 수강불가.","total":132,"major":50,"liberalCap":50,"msc":0,"lib":6,"hasDesign":false},"게임SW":{"source":"본문 8쪽 / PDF 10 · 2024학년도 입학생부터 비인증과정","summary":"24학번 이후 비인증 기준: 총 132 · 전공 50 · MSC 20(과학 3/수학 12/전산 5) · 전문교양 23 · 교양 상한 50 · 특성화 3 · SW/DATA 9 · 전공기초영어 2. 22–23학번과 인증 여부는 추가 검증 필요.","total":132,"major":50,"msc":20,"liberalCap":50,"lib":23,"hasDesign":false},"건축5년":{"source":"본문 22쪽 / PDF 24 · 2022학년도 입학생부터","summary":"5년제 건축디자인 별도 기준. 총 162 · 전공 130(전필 포함) · 전공 외 32(건축학 인증 분야별 이수) · 졸업논문. 세부 교양·인증 영역과 이수체계를 추가 대조해야 합니다.","total":162,"major":130,"msc":0,"lib":32,"hasDesign":false},"AID비인증":{"source":"본문 8쪽 / PDF 10 · 2024학년도 입학생부터, 5년제 제외","summary":"총 132 · 전공 50 · MSC 27 · 전문교양 23 · 교양 상한 50. 공학인증과 구분하며 학번·학과별 과학 실험 요건을 확인해야 합니다.","total":132,"major":50,"msc":27,"liberalCap":50,"lib":23,"hasDesign":false}},"pending":["학번별 전공필수와 대체과목","학과별 설계 배점·선수체계","인증/비인증 선택과 전과·복수전공","입학 당시 명칭과 교육과정 매핑","자율전공은 졸업 소속 확정 뒤 매핑; 융합전공은 별도 트랙으로 준비"]};
+</script><script>const sejongProgrammes={"version":"2026book-draft-2-sw2021","campus":"세종","source":"(20260211)2026 교과과정책자 합본(안)_f1.pdf","sourceStatus":"안(초안) · 학교 및 학과 최종 공지와 대조 필요","cohorts":[2021,2022,2023,2024,2025,2026],"colleges":[{"id":"aid","name":"AID융합과학기술대학 (구 과학기술대학)"},{"id":"business","name":"상경대학"},{"id":"design","name":"조형대학"},{"id":"game","name":"게임학부"},{"id":"advertising","name":"광고홍보학부"},{"id":"sports","name":"스포츠지도학과"}],"programmes":[{"id":"software","collegeId":"aid","name":"소프트웨어융합학과","ruleGroup":"공학인증","curriculumPages":"PDF 193–194 (A-6–7)","notes":"21~26학번 공학인증 공통 기준 지원. 21학번은 본문 6쪽 2019~2021 구간·46쪽 전문교양표 적용. 입학 당시 전필·대체 관계는 추가 검증.","active":true,"status":"supported-common-rules"},{"id":"electrical","collegeId":"aid","name":"전자전기융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 190–192 (A-3–5)","notes":"과학 2세트·학과 내규 확인","active":true,"status":"supported-common-rules"},{"id":"nano","collegeId":"aid","name":"나노반도체공학과","ruleGroup":"공학인증","curriculumPages":"PDF 195–196 (A-8–9)","notes":"구 나노신소재학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"architecture","collegeId":"aid","name":"건축공학부 건축디자인전공 (5년제)","ruleGroup":"건축5년","curriculumPages":"PDF 197–199 (A-10–12)","notes":"공학교육인증 공통 기준 적용 제외","active":true,"status":"supported-common-rules"},{"id":"architectural-engineering","collegeId":"aid","name":"건축공학부 건축공학전공 (4년제)","ruleGroup":"공학인증","curriculumPages":"PDF 200–201 (A-13–14)","notes":"","active":true,"status":"supported-common-rules"},{"id":"mechanical","collegeId":"aid","name":"AI기계융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 202–203 (A-15–16)","notes":"구 기계정보공학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"ship","collegeId":"aid","name":"조선해양모빌리티공학과","ruleGroup":"공학인증","curriculumPages":"PDF 204–205 (A-17–18)","notes":"구 조선해양공학과 · 학년별 명칭 전환","active":true,"status":"supported-common-rules"},{"id":"bio","collegeId":"aid","name":"바이오화학융합공학과","ruleGroup":"공학인증","curriculumPages":"PDF 206–207 (A-19–20)","notes":"구 바이오화학공학과 · 화학공학 심화과정(공학인증) · 과학 4세트·설계 12학점·이수체계도 필수","active":true,"status":"supported-common-rules"},{"id":"management","collegeId":"business","name":"상경학부 글로벌경영전공","ruleGroup":"인문조형","curriculumPages":"PDF 209–211 (상-1–3)","notes":"","active":true,"status":"supported-common-rules"},{"id":"accounting","collegeId":"business","name":"상경학부 회계학전공","ruleGroup":"인문조형","curriculumPages":"PDF 212–213 (상-4–5)","notes":"","active":true,"status":"supported-common-rules"},{"id":"finance","collegeId":"business","name":"상경학부 금융보험학전공","ruleGroup":"인문조형","curriculumPages":"PDF 214–215 (상-6–7)","notes":"","active":true,"status":"supported-common-rules"},{"id":"convergence-design","collegeId":"design","name":"디자인컨버전스학부","ruleGroup":"인문조형","curriculumPages":"PDF 226–229 (조-1–4)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"animation","collegeId":"design","name":"영상ㆍ애니메이션학부","ruleGroup":"인문조형","curriculumPages":"PDF 230–231 (조-5–6)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"game-software","collegeId":"game","name":"게임소프트웨어전공","ruleGroup":"게임SW","curriculumPages":"PDF 235–236 (게-3–4)","notes":"22–23학번 및 인증과정 여부 별도 대조 필요","active":true,"status":"supported-common-rules"},{"id":"game-graphics","collegeId":"game","name":"게임그래픽디자인전공","ruleGroup":"인문조형","curriculumPages":"PDF 233–234 (게-1–2)","notes":"디자인씽킹 수강불가","active":true,"status":"supported-common-rules"},{"id":"advertising","collegeId":"advertising","name":"광고홍보학부","ruleGroup":"인문조형","curriculumPages":"PDF 218–219 (광-1–2)","notes":"","active":true,"status":"supported-common-rules"},{"id":"sports","collegeId":"sports","name":"스포츠지도학과","ruleGroup":"인문조형","curriculumPages":"PDF 221–223 (스-1–3)","notes":"구 산업스포츠학과 · 명칭 전환 확인","active":true,"status":"supported-common-rules"}],"ruleGroups":{"공학인증":{"source":"본문 6쪽 / PDF 8 · 2022학년도 입학생부터","summary":"총 132 · 전공 54 · MSC 30 · 전문교양 23(기초 6 포함) · 교양 상한 40 · 특성화 3 · 전공기초영어 2 · SW/DATA 9. 7영역 중 6(예술·제2외국어 포함). 설계 최소학점(재료·조선해양 9 / 전기·건축공·기계·SW·화공 12). 사이버강좌(MSC 유기화학 포함)는 심화 기본소양·MSC 불인정. 16학번부터 단일 인증제(예외 시 학과사무실 과정변경 신청).","total":132,"major":54,"msc":30,"liberalCap":40,"design":null,"lib":23,"hasDesign":true},"인문조형":{"source":"본문 15쪽 / PDF 17 · 2022학년도 입학생부터","summary":"총 132 · 전공 50(전필 포함) · 교양필수 6 · 교양 상한 50 · 특성화 3 · SW/DATA 9 · 7영역 중 6(예술·제2외국어 포함) · 전공기초영어 I/II 중 한 과목 · 졸업논문. 조형·게임그래픽은 디자인씽킹 수강불가.","total":132,"major":50,"liberalCap":50,"msc":0,"lib":6,"hasDesign":false},"게임SW":{"source":"본문 8쪽 / PDF 10 · 2024학년도 입학생부터 비인증과정","summary":"24학번 이후 비인증 기준: 총 132 · 전공 50 · MSC 20(과학 3/수학 12/전산 5) · 전문교양 23 · 교양 상한 50 · 특성화 3 · SW/DATA 9 · 전공기초영어 2. 22–23학번과 인증 여부는 추가 검증 필요.","total":132,"major":50,"msc":20,"liberalCap":50,"lib":23,"hasDesign":false},"건축5년":{"source":"본문 22쪽 / PDF 24 · 2022학년도 입학생부터","summary":"5년제 건축디자인 별도 기준. 총 162 · 전공 130(전필 포함) · 전공 외 32(건축학 인증 분야별 이수) · 졸업논문. 세부 교양·인증 영역과 이수체계를 추가 대조해야 합니다.","total":162,"major":130,"msc":0,"lib":32,"hasDesign":false},"AID비인증":{"source":"본문 8쪽 / PDF 10 · 2024학년도 입학생부터, 5년제 제외","summary":"총 132 · 전공 50 · MSC 27 · 전문교양 23 · 교양 상한 50. 공학인증과 구분하며 학번·학과별 과학 실험 요건을 확인해야 합니다.","total":132,"major":50,"msc":27,"liberalCap":50,"lib":23,"hasDesign":false}},"pending":["학번별 전공필수와 대체과목","학과별 설계 배점·선수체계","인증/비인증 선택과 전과·복수전공","입학 당시 명칭과 교육과정 매핑","자율전공은 졸업 소속 확정 뒤 매핑; 융합전공은 별도 트랙으로 준비"]};
 </script><script>// Department registry is generated from data/sejong-programmes.json during build.
 function selectedProgramme(){return sejongProgrammes.programmes.find(p=>p.id===(state.profile?.departmentId||'software'));}
 function activeRuleGroup(){const p=selectedProgramme(),key=p?.ruleGroup||'공학인증';return{programme:p,key,...(sejongProgrammes.ruleGroups[key]||sejongProgrammes.ruleGroups['공학인증'])};}
