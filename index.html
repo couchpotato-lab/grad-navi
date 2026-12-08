@@ -947,12 +947,22 @@ async function readClassnetColumn(worker,file,half,filename,preview,boundary) {
 
 function detectImport(text){
  text=normalizeCaptureText(text);
- const compact=normalizedName(text),nameMatches=new Set();let unmatched=compact;for(const item of [...courses].filter(c=>!c.id.startsWith('pending-')).sort((a,b)=>normalizedName(b.name).length-normalizedName(a.name).length)){const name=normalizedName(item.name);if(unmatched.includes(name)){nameMatches.add(item.id);unmatched=unmatched.split(name).join(' ');}}const year=text.match(/(20\d{2})\s*년?\s*(?:학년도)?\s*([12])\s*학기/),rows=[];
- for(const c of courses){if(c.id.startsWith('pending-')&&courses.some(x=>!x.id.startsWith('pending-')&&normalizedName(x.name)===normalizedName(c.name)))continue;const name=normalizedName(c.name),base=name.replace(/[0-9]+$/,'');let kind=nameMatches.has(c.id)||new RegExp('(?:^|\\D)'+c.id+'(?:\\D|$)').test(text)?'exact':null;
- if(!kind&&base.length>=6&&compact.includes(base)&&courses.filter(x=>normalizedName(x.name).replace(/[0-9]+$/,'')===base).length===1)kind='partial';
- if(!kind&&name.length>=8){const prefix=name.slice(0,6);if(compact.includes(prefix)&&courses.filter(x=>normalizedName(x.name).startsWith(prefix)).length===1)kind='partial';}
- if(kind){let grade=null;const lines=text.split(/\r?\n/).filter(line=>normalizedName(line).includes(name));if(lines.length===1){const grades=lines[0].match(/(?:^|\s)(A[+0]|B[+0]|C[+0]|D[+0]|P|F)(?=\s|$)/g);if(grades?.length===1)grade=grades[0].trim();}rows.push({id:c.id,grade,english:false,selected:kind==='exact',matchKind:kind});}}
- const terms=[...new Set([...text.matchAll(/(20\d{2})\s*(?:학년도|년)?\s*(?:[1-6]\s*학년\s*)?([12])\s*학기/g)].map(m=>m[1]+'-'+m[2]))];return {term:terms.length===1?terms[0]:year?year[1]+'-'+year[2]:'',rows:classnetRows(text,rows),text,multipleTerms:terms.length>1,terms};
+ const year=text.match(/(20\d{2})\s*년?\s*(?:학년도)?\s*([12])\s*학기/);
+ const detectedTerms=[...new Set([...text.matchAll(/(20\d{2})\s*(?:학년도|년)?\s*(?:[1-6]\s*학년\s*)?([12])\s*학기/g)].map(m=>m[1]+'-'+m[2]))];
+ const poolMap=new Map(courses.map(c=>[c.id,c]));
+ if(typeof historicalSchoolRows==='function'){
+  const seedTerms=detectedTerms.length?detectedTerms:[state.semester||'2026-2','2026-2','2026-1','2025-2','2025-1'];
+  for(const t of [...new Set(seedTerms)])for(const row of historicalSchoolRows(t)){
+   if(!poolMap.has(row.courseId))poolMap.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1,required:row.category==='전공필수'});
+  }
+ }
+ const pool=[...poolMap.values()];
+ const compact=normalizedName(text),nameMatches=new Set();let unmatched=compact;for(const item of [...pool].filter(c=>!c.id.startsWith('pending-')).sort((a,b)=>normalizedName(b.name).length-normalizedName(a.name).length)){const name=normalizedName(item.name);if(unmatched.includes(name)){nameMatches.add(item.id);unmatched=unmatched.split(name).join(' ');}}const rows=[];
+ for(const c of pool){if(c.id.startsWith('pending-')&&pool.some(x=>!x.id.startsWith('pending-')&&normalizedName(x.name)===normalizedName(c.name)))continue;const name=normalizedName(c.name),base=name.replace(/[0-9]+$/,'');let kind=nameMatches.has(c.id)||new RegExp('(?:^|\\D)'+c.id+'(?:\\D|$)').test(text)?'exact':null;
+ if(!kind&&base.length>=6&&compact.includes(base)&&pool.filter(x=>normalizedName(x.name).replace(/[0-9]+$/,'')===base).length===1)kind='partial';
+ if(!kind&&name.length>=8){const prefix=name.slice(0,6);if(compact.includes(prefix)&&pool.filter(x=>normalizedName(x.name).startsWith(prefix)).length===1)kind='partial';}
+ if(kind){let grade=null;const lines=text.split(/\r?\n/).filter(line=>normalizedName(line).includes(name));if(lines.length===1){const grades=lines[0].match(/(?:^|\s)(A[+0]|B[+0]|C[+0]|D[+0]|P|F)(?=\s|$)/g);if(grades?.length===1)grade=grades[0].trim();}rows.push({id:c.id,grade,english:false,selected:kind==='exact',matchKind:kind,courseSnapshot:courseSnapshot(c)});}}
+ const terms=detectedTerms;return {term:terms.length===1?terms[0]:year?year[1]+'-'+year[2]:'',rows:classnetRows(text,rows),text,multipleTerms:terms.length>1,terms};
 }
 
 function importDialog(){new Set(importBatch.map(batch=>batch.preview).filter(Boolean)).forEach(url=>URL.revokeObjectURL(url));importBatch=[];captureFailures=[];modal(`<h2>캡처로 수강 이력 가져오기</h2><p>에타 시간표 또는 클래스넷 졸업요건조회 화면을 캡처해서 올려 주세요. 사진은 여러 장 선택할 수 있어요.</p><p class="sub">💡 <strong>클래스넷 졸업요건 조회 화면과 에타 시간표를 함께 등록하면</strong> 과목·성적과 수업 시간 정보가 서로 보완되어 <strong>인식 정확도가 올라갑니다.</strong></p><details><summary>텍스트로 입력</summary><textarea id="manual-ocr" placeholder="학기와 과목명 또는 학수번호"></textarea><button data-platform="ocr-text">텍스트로 찾기</button></details><p class="sub">사진은 브라우저에서 글자를 읽으며 서버에 업로드하지 않아요. 인식 결과를 확인한 뒤 선택한 과목만 저장합니다. 학기·성적·영어강의는 이미지에서 확인되지 않으면 임의로 넣지 않아요.</p><input id="capture-files" type="file" accept="image/png,image/jpeg,image/webp" multiple><label><input type="checkbox" id="capture-two-columns"> 클래스넷의 좌우 두 열 표 분리 (에타 사진에는 적용되지 않아요)</label><button class="primary" data-platform="ocr-start">사진 읽기</button><button type="button" id="ocr-retry" data-platform="ocr-retry" hidden>실패한 사진만 다시 읽기</button><p id="ocr-progress" role="status"></p><div id="import-review"></div>`);}
@@ -5878,9 +5888,15 @@ function etaCourse(text,term) {
   if(!candidates.length) return null;
   const pool=new Map(courses.filter(c=>!c.id.startsWith('pending-')).map(c=>[c.id,c]));
   const lookupTerm=term||(typeof state!=='undefined'&&state.semester)||'2026-1';
-  if(lookupTerm && typeof historicalSchoolRows==='function') for(const row of historicalSchoolRows(lookupTerm)){
-    if(!pool.has(row.courseId)) pool.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,
-      cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1});
+  const fallbackTerms=[lookupTerm,'2026-2','2026-1','2025-2','2025-1','2024-2','2024-1'];
+  if(typeof historicalSchoolRows==='function') for(const t of [...new Set(fallbackTerms)]){
+    const rows=historicalSchoolRows(t);
+    if(!rows.length) continue;
+    for(const row of rows){
+      if(!pool.has(row.courseId)) pool.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,
+        cat:row.category==='교양선택'?'교양(영역미확인)':row.category,area:row.verifiedLiberalArea??-1});
+    }
+    if(t===lookupTerm && term && rows.length) break;
   }
   const names=[...pool.values()].map(c=>({c,name:etaName(c.name)})).filter(item=>item.name.length>=2);
   for(const sub of candidates){
