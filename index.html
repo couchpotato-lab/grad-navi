@@ -965,7 +965,7 @@ function detectImport(text){
  const terms=detectedTerms;return {term:terms.length===1?terms[0]:year?year[1]+'-'+year[2]:'',rows:classnetRows(text,rows),text,multipleTerms:terms.length>1,terms};
 }
 
-function importDialog(){new Set(importBatch.map(batch=>batch.preview).filter(Boolean)).forEach(url=>URL.revokeObjectURL(url));importBatch=[];captureFailures=[];modal(`<h2>캡처로 수강 이력 가져오기</h2><p>에타 시간표 또는 클래스넷 졸업요건조회 화면을 캡처해서 올려 주세요. 사진은 여러 장 선택할 수 있어요.</p><p class="sub">💡 <strong>클래스넷 졸업요건 조회 화면과 에타 시간표를 함께 등록하면</strong> 과목·성적과 수업 시간 정보가 서로 보완되어 <strong>인식 정확도가 올라갑니다.</strong></p><details><summary>텍스트로 입력</summary><textarea id="manual-ocr" placeholder="학기와 과목명 또는 학수번호"></textarea><button data-platform="ocr-text">텍스트로 찾기</button></details><p class="sub">사진은 브라우저에서 글자를 읽으며 서버에 업로드하지 않아요. 인식 결과를 확인한 뒤 선택한 과목만 저장합니다. 학기·성적·영어강의는 이미지에서 확인되지 않으면 임의로 넣지 않아요.</p><input id="capture-files" type="file" accept="image/png,image/jpeg,image/webp" multiple><label><input type="checkbox" id="capture-two-columns"> 클래스넷의 좌우 두 열 표 분리 (에타 사진에는 적용되지 않아요)</label><button class="primary" data-platform="ocr-start">사진 읽기</button><button type="button" id="ocr-retry" data-platform="ocr-retry" hidden>실패한 사진만 다시 읽기</button><p id="ocr-progress" role="status"></p><div id="import-review"></div>`);}
+function importDialog(){new Set(importBatch.map(batch=>batch.preview).filter(Boolean)).forEach(url=>URL.revokeObjectURL(url));importBatch=[];captureFailures=[];modal(`<h2>캡처로 수강 이력 가져오기 <small class="muted" style="font-size:12px">OCR v12.08-4</small></h2><p>에타 시간표 또는 클래스넷 졸업요건조회 화면을 캡처해서 올려 주세요. 사진은 여러 장 선택할 수 있어요.</p><p class="sub">💡 <strong>클래스넷 졸업요건 조회 화면과 에타 시간표를 함께 등록하면</strong> 과목·성적과 수업 시간 정보가 서로 보완되어 <strong>인식 정확도가 올라갑니다.</strong></p><details><summary>텍스트로 입력</summary><textarea id="manual-ocr" placeholder="학기와 과목명 또는 학수번호"></textarea><button data-platform="ocr-text">텍스트로 찾기</button></details><p class="sub">사진은 브라우저에서 글자를 읽으며 서버에 업로드하지 않아요. 인식 결과를 확인한 뒤 선택한 과목만 저장합니다. 학기·성적·영어강의는 이미지에서 확인되지 않으면 임의로 넣지 않아요.</p><input id="capture-files" type="file" accept="image/png,image/jpeg,image/webp" multiple><label><input type="checkbox" id="capture-two-columns"> 클래스넷의 좌우 두 열 표 분리 (에타 사진에는 적용되지 않아요)</label><button class="primary" data-platform="ocr-start">사진 읽기</button><button type="button" id="ocr-retry" data-platform="ocr-retry" hidden>실패한 사진만 다시 읽기</button><p id="ocr-progress" role="status"></p><div id="import-review"></div>`);}
 async function loadOCR(){if(window.Tesseract)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=resolve;s.onerror=()=>reject(Error('문자 인식 도구를 불러오지 못했어요. 네트워크를 확인해 주세요.'));document.head.append(s);});}
 let captureFailures=[];
 async function recognizeCaptures(retry=false){
@@ -1028,7 +1028,9 @@ async function recognizeCaptureFile(worker,file,preview){
 await worker.setParameters({tessedit_pageseg_mode:'3'});
 const {data}=await worker.recognize(await captureBitmap(file).catch(()=>file));
 const mixed=data.text.split(/\r?\n/).filter(line=>[...line.matchAll(/(?:^|\s)\d{6}(?=\s|$)/g)].length>1).length>=3;
-const isStrictClassnet=/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|졸업에\s*필요한\s*필수|교과목명|재수강/.test(data.text)||/(?:^|\s)\d{6}(?=\s|$)/.test(data.text);
+const sixDigitCount=[...data.text.matchAll(/(?:^|\s)\d{6}(?=\s|$)/g)].length;
+const looksLikeEta=/학점\s*계산기|평균\s*학점/.test(data.text);
+const isStrictClassnet=/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|졸업에\s*필요한\s*필수|교과목명|재수강/.test(data.text)||(sixDigitCount>=2&&!looksLikeEta);
 const wantsSplit=Boolean($('#capture-two-columns')?.checked);
 const eta=(!mixed&&!isStrictClassnet&&!wantsSplit&&typeof readEtaCapture==='function')?await readEtaCapture(worker,file,data,preview).catch(()=>null):null;
 if(eta){importBatch.push(eta);return;}
@@ -5757,12 +5759,13 @@ function etaGrid(source) {
   const x1=Math.floor(w*.024),x2=Math.floor(w*.068);
   const lines=[];
   let start=null;
+  const dy=Math.max(3,Math.round(h/320));
   for(let y=Math.floor(h*.08);y<Math.floor(h*.92);y++){
     let differences=0;
     const values=[];
     for(let x=x1;x<x2;x+=Math.max(2,Math.floor(w/220))){
       values.push(gray(x,y));
-      const min=Math.min(gray(x,y-3),gray(x,y+3)),max=Math.max(gray(x,y-3),gray(x,y+3));
+      const min=Math.min(gray(x,y-dy),gray(x,y+dy)),max=Math.max(gray(x,y-dy),gray(x,y+dy));
       const value=gray(x,y);
       if(value<min-4 || value>max+4) differences++;
     }
