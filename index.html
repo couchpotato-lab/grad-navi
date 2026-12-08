@@ -1015,11 +1015,12 @@ async function recognizeCaptures(retry=false){
 async function recognizeCaptureFile(worker,file,preview){
 await worker.setParameters({tessedit_pageseg_mode:'3'});
 const {data}=await worker.recognize(await captureBitmap(file).catch(()=>file));
-const eta=typeof readEtaCapture==='function'?await readEtaCapture(worker,file,data,preview).catch(()=>null):null;
-if(eta){importBatch.push(eta);return;}
 const mixed=data.text.split(/\r?\n/).filter(line=>[...line.matchAll(/(?:^|\s)\d{6}(?=\s|$)/g)].length>1).length>=3;
-const isClassnetTable=/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|교과목명|재수강|취득\s*학점|20\d{2}\s*학\s*년\s*도/.test(data.text)||/(?:^|\s)\d{6}(?=\s|$)/.test(data.text);
+const isStrictClassnet=/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|졸업에\s*필요한\s*필수|교과목명|재수강|취득\s*학점/.test(data.text)||/(?:^|\s)\d{6}(?=\s|$)/.test(data.text);
 const wantsSplit=Boolean($('#capture-two-columns')?.checked);
+const eta=(!mixed&&!isStrictClassnet&&!wantsSplit&&typeof readEtaCapture==='function')?await readEtaCapture(worker,file,data,preview).catch(()=>null):null;
+if(eta){importBatch.push(eta);return;}
+const isClassnetTable=isStrictClassnet||/20\d{2}\s*학\s*년\s*도/.test(data.text);
 const boundary=mixed||isClassnetTable?await captureColumnBoundary(file,!mixed&&!wantsSplit):null;
 if (boundary!==null) {
   const columns=[];
@@ -5921,6 +5922,8 @@ function prepareEtaCandidate(row,term,peerMeetings=[]){
 }
 
 async function readEtaCapture(worker,file,full,preview) {
+  const fullText=(full?.text||'').normalize('NFKC');
+  if(/학수\s*번[호흐오]|이수\s*구[분본]|클래스넷|졸업\s*요건|졸업에\s*필요한\s*필수|취득\s*학점|재수강/.test(fullText)&&/(?:^|\s)\d{6}(?=\s|$)/.test(fullText))return null;
   const bitmap=await createImageBitmap(file);
   const source=document.createElement('canvas');
   source.width=bitmap.width;
