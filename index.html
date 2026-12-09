@@ -111,7 +111,7 @@
   });
   window.addEventListener('gradnavi:ocr-error', function(e) {
     var d = (e && e.detail) || {};
-    sendErr('ocr_error', d.stage || 'ocr', 'failed:' + (d.failedCount || 1));
+    sendErr('ocr_error', d.stage || 'ocr', 'failed:' + (d.failedCount || 1) + (d.reasons ? ' (' + d.reasons + ')' : ''));
   });
 </script>
 </head><body><aside><a class="brand" href="#">✳ <span>grad navi<small>나의 학업, 나의 방향</small></span></a><div class="school">HONGIK UNIVERSITY<br><b>소프트웨어융합학과</b><small>세종캠퍼스 · 24학번</small></div><nav><button data-view="home" class="active">◫　졸업 대시보드</button><button data-view="schedule">▦　학기별 시간표</button><button data-view="courses">⌕　과목 탐색</button><button data-view="history">☷　내 수강 이력</button></nav><div class="aside-bottom"><span class="dot"></span> 이 브라우저에 자동 저장<br><small>지원: 21~26학번 · 공학인증 기준</small></div></aside><main><header><span>MY ACADEMIC NAVIGATOR</span><button id="help">ⓘ 적용 기준</button></header><div class="heading"><div><div class="eyebrow">차근차근, 졸업을 향해</div><h1 id="title">나의 졸업 로드맵<span>↗</span></h1><p id="subtitle">남은 요건을 확인하고, 다음 학기를 그려보세요.</p></div><select id="semester" aria-label="계획 학기"><option>2022-1</option><option>2022-2</option><option>2023-1</option><option>2023-2</option><option>2024-1</option><option>2024-2</option><option>2025-1</option><option>2025-2</option><option>2026-1</option><option>2026-2</option><option>2027-1</option><option>2027-2</option><option>2028-1</option></select></div><div class="notice">✦ <b>나만의 계획을 시작해 보세요.</b> 내 수강 이력을 입력하거나 캡처로 가져오세요. 성적·영어강의 여부는 직접 확인해 주세요. 과목 탐색의 신규 강좌 시간은 예시입니다.</div><div id="content"></div></main><dialog id="modal"><div id="modal-content"></div><button id="close-modal" class="primary">확인</button></dialog><div id="toast" role="status"></div><div id="account-loading" class="account-loading"><h2>내 학업 기록을 불러오는 중…</h2><p>로그인 계정과 저장된 정보를 확인하고 있어요.</p></div><script>const exampleMode = false, exampleId = null, appStorage = localStorage;
@@ -983,7 +983,7 @@ async function recognizeCaptures(retry=false){
  const keepOpen=()=>dialog.open&&input.isConnected;
  const controls=[button,retryButton,input,$('#capture-two-columns'),document.querySelector('[data-platform="ocr-text"]'),document.querySelector('[data-platform="import-confirm"]')].filter(Boolean);
  controls.forEach(control=>control.disabled=true);
- const failed=[];
+ const failed=[],failedReasons=[];
  let worker, current=0;
  try{
   progress.textContent='사진 인식 도구 준비 중…';
@@ -1002,21 +1002,23 @@ async function recognizeCaptures(retry=false){
    progress.textContent=`사진 ${current}/${files.length} 읽는 중…`;
    const preview=URL.createObjectURL(file), previousLength=importBatch.length;
    try{
-    await recognizeCaptureFile(worker,file,preview);
-    if(!importBatch.slice(previousLength).some(batch=>batch.rows?.length||batch.seasonal))throw Error('no_candidates');
-   }catch{
+    const diag=await recognizeCaptureFile(worker,file,preview);
+    if(!importBatch.slice(previousLength).some(batch=>batch.rows?.length||batch.seasonal))throw Error(diag?.reason||'no_candidates');
+   }catch(err){
     importBatch.splice(previousLength);
     URL.revokeObjectURL(preview);
     failed.push(file);
+    failedReasons.push(String(err?.message||'no_candidates').slice(0,30));
    }
   }
   if(!keepOpen())return;
   captureFailures=failed;
   retryButton.hidden=!failed.length;
   renderImportReview();
-  if(failed.length)window.dispatchEvent(new CustomEvent('gradnavi:ocr-error',{detail:{stage:'ocr-file',failedCount:failed.length}}));
+  if(failed.length)window.dispatchEvent(new CustomEvent('gradnavi:ocr-error',{detail:{stage:'ocr-file',failedCount:failed.length,reasons:[...new Set(failedReasons)].join(',')}}));
+  const hasSummary=failedReasons.includes('summary-table');
   progress.textContent=failed.length
-   ?`사진 ${files.length-failed.length}/${files.length}장 인식 · 다시 읽을 사진: ${failed.map(file=>file.name).join(', ')}`
+   ?`사진 ${files.length-failed.length}/${files.length}장 인식 · 다시 읽을 사진: ${failed.map(file=>file.name).join(', ')}${hasSummary?' (참고: 이수구분별 요약표에는 과목명이 없어 학수번호·과목명이 나온 학기별 표나 에타 시간표를 올려주세요.)':''}`
    :'인식 완료 · 학기와 과목을 확인해 주세요.';
  }catch{
   captureFailures=files;
@@ -1054,7 +1056,10 @@ if (boundary!==null) {
 } else if (isClassnetTable) {
   const single=await readClassnetColumn(worker,file,null,file.name,preview,null);
   importBatch.push(...(single.some(g=>g.rows?.length)?single:captureReviewBatches(data.text,file.name,preview)));
-} else importBatch.push(...captureReviewBatches(data.text,file.name,preview));}
+} else importBatch.push(...captureReviewBatches(data.text,file.name,preview));
+const reason=/이수\s*구분별\s*취득\s*학점|졸업\s*요구\s*학점|일반과정\s*MSC|기본\s*\/\s*소양/.test(data.text)?'summary-table':looksLikeEta?'eta-no-grid':isClassnetTable?'classnet-no-match':(!data.text||data.text.trim().length<15)?'empty-ocr':'no-course-match';
+return {reason};
+}
 function importAddOptions(b){
   const dept=state.profile?.departmentId||'software',rg=typeof activeRuleGroup==='function'?activeRuleGroup():{msc:30},hideMsc=rg.msc===0;
   const pool=new Map();
