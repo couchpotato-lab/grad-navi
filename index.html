@@ -5072,7 +5072,7 @@ function allSejongArchiveCourses(term){
     for(const [dept,byTerm] of Object.entries(sejongExtraArchive)){
       if(dept==='shared')continue;
       for(const row of (byTerm?.[t]||[])){
-        if(!seen.has(row[0]))seen.set(row[0],{id:row[0],name:row[2].split(/ \([A-Z]/)[0],credit:row[3],cat:'일반선택',area:-1});
+        if(!seen.has(row[0]))seen.set(row[0],{id:row[0],name:row[2].split(/ \([A-Z]/)[0].replace(/\s*\(\*\)\s*$/,'').trim(),credit:row[3],cat:'일반선택',area:-1});
       }
     }
   }
