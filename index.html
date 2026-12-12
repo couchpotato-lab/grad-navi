@@ -959,6 +959,11 @@ function detectImport(text){
     poolMap.set(row.courseId,{id:row.courseId,name:row.name.split(/ \([A-Z]/)[0],credit:row.credit,cat,area,required:row.category==='전공필수'});
    }
   }
+  if(typeof allSejongArchiveCourses==='function'){
+   for(const c of allSejongArchiveCourses(detectedTerms.length===1?detectedTerms[0]:'')){
+    if(!poolMap.has(c.id))poolMap.set(c.id,c);
+   }
+  }
  }
  const pool=[...poolMap.values()];
  const compact=normalizedName(text),nameMatches=new Set();let unmatched=compact;for(const item of [...pool].filter(c=>!c.id.startsWith('pending-')).sort((a,b)=>normalizedName(b.name).length-normalizedName(a.name).length)){const name=normalizedName(item.name);if(unmatched.includes(name)){nameMatches.add(item.id);unmatched=unmatched.split(name).join(' ');}}const rows=[];
@@ -5059,6 +5064,20 @@ function historicalSchoolRows(term) {
   const seen=new Set(combinedExtra.map(r=>r.courseId+':'+r.section));
   return [...combinedExtra,...base.filter(r=>!seen.has(r.courseId+':'+r.section))];
 }
+function allSejongArchiveCourses(term){
+  if(typeof sejongExtraArchive==='undefined')return [];
+  const seen=new Map();
+  const terms=term?[term,'2026-2','2026-1','2025-2','2025-1','2024-2','2024-1']:['2026-2','2026-1','2025-2','2025-1','2024-2','2024-1'];
+  for(const t of [...new Set(terms)]){
+    for(const [dept,byTerm] of Object.entries(sejongExtraArchive)){
+      if(dept==='shared')continue;
+      for(const row of (byTerm?.[t]||[])){
+        if(!seen.has(row[0]))seen.set(row[0],{id:row[0],name:row[2].split(/ \([A-Z]/)[0],credit:row[3],cat:'일반선택',area:-1});
+      }
+    }
+  }
+  return [...seen.values()];
+}
 </script><script>const recommendationGroups = ['전공','MSC 수학','MSC 과학','MSC 전산','교양','기타'];
 function recommendationGroup(category) {
   if (['전공필수','전공선택'].includes(category)) return '전공';
@@ -5951,6 +5970,18 @@ function etaCourse(text,term) {
       .sort((a,b)=>b.name.length-a.name.length);
     if(contained.length && (contained.length===1 || contained[0].name.length>contained[1].name.length)){
       return {c:contained[0].c,room,matchKind:'partial'};
+    }
+  }
+  if(typeof allSejongArchiveCourses==='function'){
+    const crossNames=allSejongArchiveCourses(lookupTerm).filter(c=>!pool.has(c.id)).map(c=>({c,name:etaName(c.name)})).filter(item=>item.name.length>=2);
+    for(const sub of candidates){
+      const exact=crossNames.filter(item=>sub===item.name);
+      if(exact.length===1) return {c:exact[0].c,room,matchKind:'exact'};
+    }
+    for(const sub of candidates){
+      if(sub.length<4) continue;
+      const pref=crossNames.filter(item=>item.name.startsWith(sub));
+      if(pref.length===1) return {c:pref[0].c,room,matchKind:'partial'};
     }
   }
   return null;
